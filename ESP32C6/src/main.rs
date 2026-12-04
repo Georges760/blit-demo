@@ -10,8 +10,6 @@ extern crate alloc;
 
 mod display;
 mod gui;
-mod screen;
-mod text;
 
 use core::sync::atomic::{AtomicU32, Ordering};
 
@@ -30,16 +28,21 @@ use esp_hal_smartled::{RmtSmartLeds, WS2812_TIMING, buffer_size, color_order};
 use esp_println as _;
 use smart_leds_trait::{RGB8, SmartLedsWriteAsync};
 
-use crate::display::Display;
+use crate::display::{Display, HEIGHT, WIDTH};
 use crate::gui::{HISTORY, PAGES, View};
-use crate::screen::{FrameStats, Screen};
+use blit_demo_common::screen::{FrameStats, Rgb565, Screen, Ui};
+use static_cell::ConstStaticCell;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
 /// The display's SPI clock.
 const SPI_MHZ: u32 = 80;
-/// The shortest frame: 30 frames a second at most.
-const FRAME: Duration = Duration::from_micros(33_333);
+/// The frame rate is counted over windows this long.
+const FPS_WINDOW: Duration = Duration::from_millis(500);
+/// How often the frame-time chart takes a sample.
+const SAMPLE: Duration = Duration::from_millis(100);
+/// How often the frame rate and costs are logged.
+const LOG_PERIOD: Duration = Duration::from_secs(2);
 /// How long a page shows before the next.
 const PAGE_TIME: Duration = Duration::from_secs(8);
 /// The LED's brightness, of 255: a WS2812 at full power dazzles.
@@ -49,6 +52,12 @@ const HUE_SPEED: f32 = 45.0;
 
 /// BOOT presses since boot.
 static PRESSES: AtomicU32 = AtomicU32::new(0);
+
+/// The frame buffer, in internal RAM where the SPI's DMA reads it.
+static FRAME_BUFFER: ConstStaticCell<[Rgb565; WIDTH * HEIGHT]> =
+    ConstStaticCell::new([Rgb565::BLACK; WIDTH * HEIGHT]);
+/// Rows of a rectangle narrower than the screen, gathered to go out in one transfer.
+static STAGING: ConstStaticCell<[u8; 8 * 1024]> = ConstStaticCell::new([0; 8 * 1024]);
 
 #[embassy_executor::task]
 async fn boot_button(mut button: Input<'static>) {
@@ -71,9 +80,7 @@ async fn main(spawner: Spawner) -> ! {
     esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
     info!(
         "blit-demo: {}x{} ST7789, SPI at {} MHz",
-        display::WIDTH,
-        display::HEIGHT,
-        SPI_MHZ
+        WIDTH, HEIGHT, SPI_MHZ
     );
 
     // the TF card shares the display's bus: kept deselected
@@ -99,7 +106,14 @@ async fn main(spawner: Spawner) -> ! {
     .with_buffers(rx, tx)
     .into_async();
     let display = Display::new(spi, dc, reset).await;
-    let mut screen = Screen::new(display);
+    let mut screen = Screen::new(
+        display,
+        FRAME_BUFFER.take(),
+        WIDTH,
+        HEIGHT,
+        STAGING.take(),
+        16 * 1024,
+    );
 
     let rmt = Rmt::new(peripherals.RMT, Rate::from_mhz(80))
         .expect("RMT")
@@ -126,21 +140,21 @@ async fn main(spawner: Spawner) -> ! {
     let mut stats = FrameStats::default();
     let mut history = [0u32; HISTORY];
     let mut fps = 0.0f32;
-    let mut previous = boot;
+    let mut window_start = boot;
+    let mut window_frames = 0u32;
+    let mut sampled = boot;
+    let mut logged = boot;
     let mut lit = false;
-    let mut frames = 0u32;
     loop {
         let start = Instant::now();
-        let period = (start - previous).as_micros();
-        previous = start;
-        if period > 0 {
-            let rate = 1_000_000.0 / period as f32;
-            fps = if fps == 0.0 {
-                rate
-            } else {
-                fps * 0.9 + rate * 0.1
-            };
+        // the frames of the last window over its length
+        let window = start - window_start;
+        if window >= FPS_WINDOW {
+            fps = window_frames as f32 * 1e6 / window.as_micros() as f32;
+            window_start = start;
+            window_frames = 0;
         }
+        window_frames += 1;
         let pressed = PRESSES.load(Ordering::Relaxed);
         if pressed != presses {
             page = (page + (pressed - presses) as usize) % PAGES.len();
@@ -164,7 +178,7 @@ async fn main(spawner: Spawner) -> ! {
             history: &history,
             presses,
         };
-        stats = screen.draw(|ui: screen::Ui<'_>| gui::page(ui, &view)).await;
+        stats = screen.draw(|ui: Ui<'_>| gui::page(ui, &view)).await;
         if !lit {
             backlight.set_high();
             lit = true;
@@ -175,10 +189,13 @@ async fn main(spawner: Spawner) -> ! {
                 esp_alloc::HEAP.used()
             );
         }
-        history.copy_within(1.., 0);
-        history[HISTORY - 1] = stats.render_us + stats.send_us;
-        frames += 1;
-        if frames % 64 == 0 {
+        if start - sampled >= SAMPLE {
+            sampled = start;
+            history.copy_within(1.., 0);
+            history[HISTORY - 1] = stats.render_us + stats.send_us;
+        }
+        if start - logged >= LOG_PERIOD {
+            logged = start;
             info!(
                 "{}: {} fps, {} us rendering, {} us sending {} pixels, heap {} bytes used",
                 PAGES[page],
@@ -190,7 +207,7 @@ async fn main(spawner: Spawner) -> ! {
             );
         }
 
-        let [r, g, b] = gui::hue_rgb(hue);
+        let [r, g, b] = blit_demo_common::ui::hue_rgb(hue);
         let dim = |v: u8| (u16::from(v) * LED_LEVEL / 255) as u8;
         if led
             .write([RGB8::new(dim(r), dim(g), dim(b))])
@@ -199,6 +216,7 @@ async fn main(spawner: Spawner) -> ! {
         {
             defmt::warn!("RGB LED: write failed");
         }
-        Timer::at(start + FRAME).await;
+        // frames as fast as they come, the other tasks run between them
+        embassy_futures::yield_now().await;
     }
 }

@@ -2,6 +2,7 @@
 //! on SPI2 write-only (SCLK GPIO7, MOSI GPIO6, CS GPIO14), its data/command line on GPIO15, its
 //! reset on GPIO21. Pixels are RGB565, high byte first; the panel wants its colours inverted.
 
+use blit_demo_common::screen::Panel;
 use embassy_time::Timer;
 use esp_hal::Async;
 use esp_hal::gpio::Output;
@@ -26,6 +27,8 @@ const COLMOD: u8 = 0x3A;
 pub struct Display {
     spi: SpiDma<'static, Async>,
     dc: Output<'static>,
+    /// Held high for the panel's life.
+    _reset: Output<'static>,
 }
 
 impl Display {
@@ -40,7 +43,11 @@ impl Display {
         Timer::after_millis(10).await;
         reset.set_high();
         Timer::after_millis(120).await;
-        let mut display = Self { spi, dc };
+        let mut display = Self {
+            spi,
+            dc,
+            _reset: reset,
+        };
         display.command(SLPOUT, &[]).await;
         Timer::after_millis(120).await;
         // rows top to bottom, columns left to right, RGB
@@ -72,10 +79,10 @@ impl Display {
             defmt::warn!("display: SPI {}", e);
         }
     }
+}
 
-    /// Starts writing the rectangle `width` x `height` at `x`, `y`: the pixels follow with
-    /// [`Self::pixels`], row after row.
-    pub async fn window(&mut self, x: usize, y: usize, width: usize, height: usize) {
+impl Panel for Display {
+    async fn window(&mut self, x: usize, y: usize, width: usize, height: usize) {
         let x0 = x as u16 + COLUMN_OFFSET;
         let x1 = x0 + width as u16 - 1;
         let y0 = y as u16;
@@ -90,9 +97,8 @@ impl Display {
         self.dc.set_high();
     }
 
-    /// Pixels of the window, two bytes each, high byte first; they must lie in internal RAM, which
-    /// the DMA reads in place.
-    pub async fn pixels(&mut self, bytes: &[u8]) {
+    /// The bytes must lie in internal RAM, which the DMA reads in place.
+    async fn pixels(&mut self, bytes: &[u8]) {
         self.write(bytes).await;
     }
 }

@@ -1,9 +1,10 @@
-//! The display under BLIT: its CPU renderer draws each frame into a frame buffer in RAM, redrawing
+//! A display under BLIT: its CPU renderer draws each frame into a frame buffer in RAM, redrawing
 //! only the tiles that changed since the frame before, and only the rectangles it redrew are sent
 //! to the panel, whose memory holds the rest.
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
+use core::ops::Range;
 use core::time::Duration;
 
 use blit::input::Input;
@@ -11,28 +12,31 @@ use blit::{FrameInfo, PhysicalRect, Size, Tree, Widget};
 use blit_cpu::{Pixel, PixelBuffer, PremultipliedRgbaColor, Renderer, RendererConfig};
 use blit_gui::text::FontId;
 use embassy_time::Instant;
-use static_cell::ConstStaticCell;
 
-use crate::display::{Display, HEIGHT, WIDTH};
 use crate::text;
 
 /// The text system's mono font; `FontId(0)`, the default, is the sans one.
 pub const MONO: FontId = FontId(1);
 
-/// The frame buffer, in the byte order the panel takes.
-static FRAME: ConstStaticCell<[Rgb565; WIDTH * HEIGHT]> =
-    ConstStaticCell::new([Rgb565(0); WIDTH * HEIGHT]);
+/// A panel taking RGB565 pixels, high byte first, into a window of its memory.
+#[allow(async_fn_in_trait)]
+pub trait Panel {
+    /// Starts writing the rectangle `width` x `height` at `x`, `y`: the pixels follow with
+    /// [`Panel::pixels`], row after row.
+    async fn window(&mut self, x: usize, y: usize, width: usize, height: usize);
 
-/// Rows of a rectangle narrower than the screen, gathered to go out in one transfer.
-const STAGING: usize = 8 * 1024;
-static STAGING_BUFFER: ConstStaticCell<[u8; STAGING]> = ConstStaticCell::new([0; STAGING]);
+    /// Pixels of the window, two bytes each.
+    async fn pixels(&mut self, bytes: &[u8]);
+}
 
-/// A pixel: RGB565 stored high byte first, as the panel reads it.
+/// A pixel: RGB565 stored high byte first, as the panels read it.
 #[derive(Clone, Copy)]
 #[repr(transparent)]
 pub struct Rgb565(u16);
 
 impl Rgb565 {
+    pub const BLACK: Self = Self(0);
+
     fn value(self) -> u16 {
         u16::from_be(self.0)
     }
@@ -73,12 +77,16 @@ impl Pixel for Rgb565 {
 }
 
 /// The frame buffer the renderer draws into.
-pub struct Frame(&'static mut [Rgb565; WIDTH * HEIGHT]);
+pub struct Frame {
+    pixels: &'static mut [Rgb565],
+    width: usize,
+    height: usize,
+}
 
 impl Frame {
     /// Rows `rows` as the bytes the panel takes.
-    fn bytes(&self, rows: core::ops::Range<usize>) -> &[u8] {
-        let pixels = &self.0[rows.start * WIDTH..rows.end * WIDTH];
+    fn bytes(&self, rows: Range<usize>) -> &[u8] {
+        let pixels = &self.pixels[rows.start * self.width..rows.end * self.width];
         // SAFETY: `Rgb565` is a transparent u16, two bytes in the order the panel reads them.
         unsafe { core::slice::from_raw_parts(pixels.as_ptr().cast::<u8>(), pixels.len() * 2) }
     }
@@ -88,15 +96,15 @@ impl PixelBuffer for Frame {
     type Pixel = Rgb565;
 
     fn width(&self) -> usize {
-        WIDTH
+        self.width
     }
 
     fn height(&self) -> usize {
-        HEIGHT
+        self.height
     }
 
     fn line_mut(&mut self, line: usize) -> &mut [Rgb565] {
-        &mut self.0[line * WIDTH..(line + 1) * WIDTH]
+        &mut self.pixels[line * self.width..(line + 1) * self.width]
     }
 }
 
@@ -114,32 +122,47 @@ pub struct FrameStats {
     pub pixels: u32,
 }
 
-pub struct Screen {
-    display: Display,
+pub struct Screen<P> {
+    panel: P,
     renderer: Context,
     tree: Tree<Context>,
-    staging: &'static mut [u8; STAGING],
+    /// Rows of a rectangle narrower than the screen, gathered to go out in one transfer.
+    staging: &'static mut [u8],
     /// The rectangles the last render changed.
     damage: Vec<PhysicalRect>,
     /// Frames drawn: the first one finds the buffer and the panel holding nothing known.
     frames: u32,
 }
 
-impl Screen {
-    pub fn new(display: Display) -> Self {
+impl<P: Panel> Screen<P> {
+    /// A screen of `width` x `height` pixels drawn into `frame`; `staging` must hold a row at
+    /// least, and it and `frame` must lie where the panel's DMA reads.
+    pub fn new(
+        panel: P,
+        frame: &'static mut [Rgb565],
+        width: usize,
+        height: usize,
+        staging: &'static mut [u8],
+        glyph_cache: usize,
+    ) -> Self {
+        assert!(frame.len() >= width * height && staging.len() >= width * 2);
         let renderer = Renderer::new(
-            Frame(FRAME.take()),
+            Frame {
+                pixels: frame,
+                width,
+                height,
+            },
             Box::new(text::Engine::default()),
             RendererConfig {
                 damage_tile_size: 16,
-                glyph_cache_capacity: 16 * 1024,
+                glyph_cache_capacity: glyph_cache,
             },
         );
         Self {
-            display,
+            panel,
             renderer,
             tree: Tree::default(),
-            staging: STAGING_BUFFER.take(),
+            staging,
             damage: Vec::new(),
             frames: 0,
         }
@@ -148,11 +171,17 @@ impl Screen {
     /// Draws the frame `widget` builds, and sends what changed to the panel.
     pub async fn draw<W: Widget<Context>>(&mut self, widget: W) -> FrameStats {
         let start = Instant::now();
+        let frame = self.renderer.buffer();
+        let size = Size::new(frame.width as f32, frame.height as f32);
         self.renderer.reset_frame();
         let time = Duration::from_micros(start.as_micros());
-        let info = FrameInfo::new(Size::new(WIDTH as f32, HEIGHT as f32));
-        self.tree
-            .build(&mut self.renderer, info, time, Input::None, widget);
+        self.tree.build(
+            &mut self.renderer,
+            FrameInfo::new(size),
+            time,
+            Input::None,
+            widget,
+        );
         self.tree.layout(&mut self.renderer);
         self.tree.paint(
             &mut self.renderer,
@@ -179,24 +208,25 @@ impl Screen {
     async fn send(&mut self) -> u32 {
         let mut pixels = 0;
         let frame = self.renderer.buffer();
+        let (screen_width, screen_height) = (frame.width, frame.height);
         for rect in &self.damage {
-            let x0 = rect.x.clamp(0, WIDTH as i32) as usize;
-            let y0 = rect.y.clamp(0, HEIGHT as i32) as usize;
-            let x1 = (rect.x + rect.width).clamp(0, WIDTH as i32) as usize;
-            let y1 = (rect.y + rect.height).clamp(0, HEIGHT as i32) as usize;
+            let x0 = rect.x.clamp(0, screen_width as i32) as usize;
+            let y0 = rect.y.clamp(0, screen_height as i32) as usize;
+            let x1 = (rect.x + rect.width).clamp(0, screen_width as i32) as usize;
+            let y1 = (rect.y + rect.height).clamp(0, screen_height as i32) as usize;
             if x1 <= x0 || y1 <= y0 {
                 continue;
             }
             let (width, height) = (x1 - x0, y1 - y0);
             pixels += (width * height) as u32;
-            self.display.window(x0, y0, width, height).await;
-            if width == WIDTH {
+            self.panel.window(x0, y0, width, height).await;
+            if width == screen_width {
                 // whole rows lie one after the other in the buffer
-                self.display.pixels(frame.bytes(y0..y1)).await;
+                self.panel.pixels(frame.bytes(y0..y1)).await;
                 continue;
             }
             let row = width * 2;
-            let rows = (STAGING / row).max(1);
+            let rows = (self.staging.len() / row).max(1);
             let mut y = y0;
             while y < y1 {
                 let end = (y + rows).min(y1);
@@ -206,7 +236,7 @@ impl Screen {
                     self.staging[used..used + row].copy_from_slice(&bytes[x0 * 2..x1 * 2]);
                     used += row;
                 }
-                self.display.pixels(&self.staging[..used]).await;
+                self.panel.pixels(&self.staging[..used]).await;
                 y = end;
             }
         }

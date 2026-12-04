@@ -1,0 +1,7 @@
+[target.'cfg(all(target_arch = "arm", target_os = "none"))']
+# copies the firmware, as UF2, onto the RPI-RP2 drive of the RP2040's USB boot loader (the board
+# reset with BOOT held, or `B` sent to its serial port)
+runner = "elf2uf2-rs -d"
+
+[build]
+target = "thumbv6m-none-eabi"

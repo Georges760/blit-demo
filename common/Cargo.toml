@@ -1,0 +1,22 @@
+[package]
+name = "blit-demo-common"
+description = "What the BLIT demos share: the text system, the screen under BLIT, widgets and colours"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
+publish = false
+
+[dependencies]
+# BLIT built without std (`blit-ui` is the crate `blit`)
+blit-ui = "0.1"
+blit-gui = "0.1"
+blit-cpu = { version = "0.1", default-features = false }
+blit-widget = { version = "0.1", default-features = false }
+embassy-time = "0.5.1"
+libm = "0.2"
+
+[build-dependencies]
+# renders the displays' glyphs
+fontdue = "0.9"

@@ -1,0 +1,59 @@
+[package]
+name = "blit-demo-rp2040"
+description = "BLIT on the Waveshare RP2040-LCD-1.28: an immediate-mode UI on its round 240 x 240 GC9A01"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
+publish = false
+
+[dependencies]
+# the float operations through the ROM's routines (its version 2's too), much faster than
+# compiler-builtins' on the Cortex-M0+, which has no FPU
+embassy-rp = { version = "0.10", features = [
+    "rp2040",
+    "time-driver",
+    "critical-section-impl",
+    "intrinsics",
+    "rom-v2-intrinsics",
+    "rom-func-cache",
+] }
+embassy-executor = { version = "0.10", features = ["platform-cortex-m", "executor-thread"] }
+embassy-time = "0.5.1"
+embassy-futures = "0.1"
+embassy-sync = "0.8"
+embassy-usb = "0.6"
+embassy-usb-logger = "0.6"
+log = "0.4"
+cortex-m = { version = "0.7.7", features = ["inline-asm"] }
+cortex-m-rt = "0.7.7"
+embedded-alloc = "0.7"
+# atomic read-modify-write on the Cortex-M0+, through critical sections
+portable-atomic = { version = "1.11", features = ["critical-section"] }
+static_cell = "2.1"
+libm = "0.2"
+
+# the user interface: BLIT built without std (`blit-ui` is the crate `blit`), with what the
+# demos share
+blit-demo-common = { path = "../common" }
+blit-ui = "0.1"
+blit-gui = "0.1"
+blit-widget = { version = "0.1", default-features = false }
+
+[profile.dev]
+# BLIT's layout and rasterizer unoptimised are far too slow for a frame rate
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+incremental = false
+lto = "fat"
+opt-level = 3
+
+[patch.crates-io]
+# blit-ui 0.1.0 whose frame stores count their epochs with portable-atomic where the target has no
+# atomic read-modify-write, as the Cortex-M0+: the `portable-atomic-epoch` branch of the BLIT
+# checkout, from the commit 0.1.0 was published from (local only for now)
+blit-ui = { path = "../../upstream/blit/blit" }

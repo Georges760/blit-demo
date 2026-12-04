@@ -79,12 +79,13 @@ dependencies = [
 name = "blit-demo"
 version = "0.1.0"
 dependencies = [
- "blit-cpu",
+ "blit-demo-common",
  "blit-gui",
  "blit-ui",
  "blit-widget",
  "defmt 1.2.0",
  "embassy-executor",
+ "embassy-futures",
  "embassy-time",
  "esp-alloc",
  "esp-backtrace",
@@ -93,10 +94,22 @@ dependencies = [
  "esp-hal-smartled",
  "esp-println",
  "esp-rtos",
- "fontdue",
  "libm",
  "smart-leds-trait",
  "static_cell",
+]
+
+[[package]]
+name = "blit-demo-common"
+version = "0.1.0"
+dependencies = [
+ "blit-cpu",
+ "blit-gui",
+ "blit-ui",
+ "blit-widget",
+ "embassy-time",
+ "fontdue",
+ "libm",
 ]
 
 [[package]]
