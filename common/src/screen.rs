@@ -168,6 +168,10 @@ impl<P: Panel> Screen<P> {
         }
     }
 
+    pub fn panel(&self) -> &P {
+        &self.panel
+    }
+
     /// Draws the frame `widget` builds, and sends what changed to the panel.
     pub async fn draw<W: Widget<Context>>(&mut self, widget: W) -> FrameStats {
         let start = Instant::now();

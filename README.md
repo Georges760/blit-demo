@@ -14,6 +14,11 @@ what they share: the text system with its glyphs rendered at build time, the scr
 Emulators: [`RP2040-LCD-1.28-emu`](RP2040-LCD-1.28-emu), the RP2040-LCD-1.28 on rp2040-rax in a
 BLIT window, the board in 3D turned with the mouse, its IMU feeling it.
 
+The pictures of the pages in the boards' READMEs: the RP2040's captured from its emulator, the
+ESP32-C6 boards' drawn on the PC by their firmware's own code with
+[`screenshots`](screenshots) (`cargo run --release --bin esp32-c6-lcd-1-47`, `--bin
+esp32-c6-lcd-1-3`).
+
 The devenv at this root serves every board: from a board's folder,
 `devenv shell -- cargo run --release` builds, flashes and shows the log (direnv loads the devenv
 on `cd`).

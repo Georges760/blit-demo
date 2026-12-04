@@ -5,6 +5,12 @@ the firmware of [`RP2040-LCD-1.28`](../RP2040-LCD-1.28) unmodified, in a BLIT wi
 drawn in 3D, the panel's picture on its face. Drag the board to turn it, in its middle to tilt it,
 near its edge to spin it: its IMU feels it, so the Level's bubble rolls and the Compass turns.
 
+| Front, on the Level page | Rear | Side |
+|:-:|:-:|:-:|
+| ![Front](docs/front.png) | ![Rear](docs/rear.png) | ![Side](docs/side.png) |
+
+Drawn with `--headless --tilt X,Y --view-png FILE`.
+
 ## The board around the RP2040
 
 - **GC9A01**, 240 x 240, on SPI1 (rp2040-rax's PL022 model): its commands decoded from the bytes,
@@ -41,6 +47,7 @@ devenv shell -- cargo run --release
 ```
 
 `--headless --ms N` runs N ms of virtual time and prints the log; `--tilt X,Y` and `--turn DEG`
-orient the board, `--press MS` presses BOOT, `--screen-png FILE` and `--view-png FILE` save the
-panel's picture and the 3D view at the end. The emulation runs at about 0.4 of real time (50
+orient the board (`--turn-at MS` starts the turn then, after the IMU's calibration for the
+Compass to see it), `--press MS` presses BOOT, `--screen-png FILE` (the panel's picture, its
+corners transparent) and `--view-png FILE` (the 3D view) save pictures at the end. The emulation runs at about 0.4 of real time (50
 MIPS) on a desktop.

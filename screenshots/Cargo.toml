@@ -1,0 +1,19 @@
+[package]
+name = "blit-demo-screenshots"
+description = "The ESP32-C6 boards' pages drawn on the PC by their firmware's own code, as PNG files for the READMEs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
+publish = false
+
+[dependencies]
+blit-demo-common = { path = "../common" }
+blit-ui = "0.1"
+blit-gui = "0.1"
+blit-widget = { version = "0.1", default-features = false }
+# the screen's clock, on the PC
+embassy-time = { version = "0.5.1", features = ["std"] }
+libm = "0.2"
+png = "0.18"

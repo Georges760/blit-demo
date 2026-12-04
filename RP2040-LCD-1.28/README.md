@@ -14,6 +14,14 @@ Five pages, an 8 s timer going from one to the next until BOOT is first pressed,
   Y up, Z out of the screen).
 - **Frames**: what each frame costs, the frame times of the last three seconds.
 
+| Hello | Level | Compass | Sensors | Frames |
+|:-:|:-:|:-:|:-:|:-:|
+| ![Hello](docs/hello.png) | ![Level](docs/level.png) | ![Compass](docs/compass.png) | ![Sensors](docs/sensors.png) | ![Frames](docs/frames.png) |
+
+Captured from the firmware running on its emulator
+([`RP2040-LCD-1.28-emu`](../RP2040-LCD-1.28-emu), `--screen-png`): the board tilted for the Level
+and the Sensors (caught while turning), turned 50° for the Compass.
+
 ## The board
 
 | | |

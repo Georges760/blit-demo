@@ -131,7 +131,7 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
 fn motion(mut body: Flex<'_>, view: &View<'_>) {
     let t = view.time;
     // a level meter: segments lit from the bottom, solid colours
-    const SEGMENTS: usize = 7;
+    const SEGMENTS: usize = 6;
     panel(&mut body, "EQUALIZER", |panel| {
         let mut bars = panel
             .child()
@@ -146,8 +146,8 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
             for segment in (0..SEGMENTS).rev() {
                 let color = match segment {
                     _ if segment >= lit => TRACK,
-                    0..=3 => GREEN,
-                    4 | 5 => YELLOW,
+                    0..=2 => GREEN,
+                    3 | 4 => YELLOW,
                     _ => RED,
                 };
                 block(&mut column, 11.0, 5.0, Rectangle::new().background(color));
@@ -177,7 +177,7 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
             let progress = libm::fmodf(t / 4.0, 1.0);
             line.child()
                 .build(|ui: Ui<'_>| text(ui, "Assets", 12.0, TEXT));
-            bar(&mut line, 90.0, 8.0, progress, BLUE);
+            bar(&mut line, 64.0, 8.0, progress, BLUE);
             let percent = format!("{} %", (progress * 100.0) as u32);
             line.child()
                 .build(|ui: Ui<'_>| mono(ui, &percent, 12.0, MUTED));

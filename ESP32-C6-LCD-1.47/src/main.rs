@@ -176,7 +176,6 @@ async fn main(spawner: Spawner) -> ! {
             stats,
             fps,
             history: &history,
-            presses,
         };
         stats = screen.draw(|ui: Ui<'_>| gui::page(ui, &view)).await;
         if !lit {

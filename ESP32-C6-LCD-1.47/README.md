@@ -14,6 +14,13 @@ Four pages, the BOOT button or an 8 s timer going from one to the next:
 
 The header shows the frame rate; frames run as fast as they come.
 
+| Hello | Motion | Colour | Frames |
+|:-:|:-:|:-:|:-:|
+| ![Hello](docs/hello.png) | ![Motion](docs/motion.png) | ![Colour](docs/colour.png) | ![Frames](docs/frames.png) |
+
+Drawn on the PC by the firmware's own `gui.rs` and screen ([`screenshots`](../screenshots)), with
+the frame rates and costs the board logged.
+
 ## The board
 
 | | |

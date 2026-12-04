@@ -25,6 +25,9 @@ pub struct Options {
     /// The board's tilt about its X then its Y, and its turn about the vertical, degrees.
     pub tilt: (f64, f64),
     pub turn: f64,
+    /// When the turn starts in a headless run, ms (after the IMU's calibration, for the firmware to
+    /// see it).
+    pub turn_at: u64,
     /// When BOOT is pressed in a headless run, ms.
     pub presses: Vec<u64>,
     pub screen_png: Option<String>,
@@ -33,7 +36,7 @@ pub struct Options {
     pub fast: bool,
 }
 
-const USAGE: &str = "usage: rp2040-lcd-1-28-emu [--rom FILE] [--headless] [--ms N] [--tilt X,Y] [--turn DEG] \
+const USAGE: &str = "usage: rp2040-lcd-1-28-emu [--rom FILE] [--headless] [--ms N] [--tilt X,Y] [--turn DEG] [--turn-at MS] \
 [--press MS]... [--screen-png FILE] [--view-png FILE] [--slow] [FIRMWARE.elf]";
 
 fn options() -> Result<Options, String> {
@@ -52,6 +55,7 @@ fn options() -> Result<Options, String> {
         ms: 3000,
         tilt: (0.0, 0.0),
         turn: 0.0,
+        turn_at: 0,
         presses: Vec::new(),
         screen_png: None,
         view_png: None,
@@ -71,6 +75,7 @@ fn options() -> Result<Options, String> {
                 o.tilt = (number(x.into())?, number(y.into())?);
             }
             "--turn" => o.turn = number(value("--turn")?)?,
+            "--turn-at" => o.turn_at = number(value("--turn-at")?)? as u64,
             "--press" => o.presses.push(number(value("--press")?)? as u64),
             "--screen-png" => o.screen_png = Some(value("--screen-png")?),
             "--view-png" => o.view_png = Some(value("--view-png")?),
@@ -114,9 +119,20 @@ fn save_png(path: &str, width: usize, height: usize, rgba: &[u8]) -> Result<(), 
 
 fn headless(o: &Options) -> Result<(), String> {
     let mut board = board(o)?;
-    board.motion.target = orientation(o);
+    let tilted = orientation(&Options {
+        turn: 0.0,
+        ..o.clone()
+    });
+    board.motion.target = if o.turn_at == 0 {
+        orientation(o)
+    } else {
+        tilted
+    };
     let started = Instant::now();
     for ms in 0..o.ms {
+        if ms == o.turn_at {
+            board.motion.target = orientation(o);
+        }
         let held = o.presses.iter().any(|&p| (p..p + PRESS_MS).contains(&ms));
         board.set_boot(held);
         if let Some(event) = board.run_for(PS_PER_MS) {
@@ -142,7 +158,15 @@ fn headless(o: &Options) -> Result<(), String> {
     let mut picture = vec![0u8; SIZE * SIZE * 4];
     board.panel.lock().unwrap().picture(&mut picture);
     if let Some(path) = &o.screen_png {
-        save_png(path, SIZE, SIZE, &picture)?;
+        // the panel is round: its corners transparent, its edge smoothed over a pixel
+        let mut round = picture.clone();
+        let c = SIZE as f64 / 2.0;
+        for (i, px) in round.chunks_exact_mut(4).enumerate() {
+            let (x, y) = ((i % SIZE) as f64 + 0.5 - c, (i / SIZE) as f64 + 0.5 - c);
+            let inside = (c - (x * x + y * y).sqrt()).clamp(0.0, 1.0);
+            px[3] = (inside * 255.0).round() as u8;
+        }
+        save_png(path, SIZE, SIZE, &round)?;
     }
     if let Some(path) = &o.view_png {
         let front = texture::with_picture(&texture::glass(), &picture, board.backlight);

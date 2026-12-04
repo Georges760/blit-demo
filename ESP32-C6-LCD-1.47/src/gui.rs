@@ -40,7 +40,6 @@ pub struct View<'a> {
     pub fps: f32,
     /// Frame times, microseconds, oldest first.
     pub history: &'a [u32],
-    pub presses: u32,
 }
 
 /// The page: header, the page's body, its dots.
@@ -66,20 +65,20 @@ fn header(root: &mut Flex<'_>, view: &View<'_>) {
     let mut header = root
         .child()
         .item(flex::item().height(Sizing::fixed(34.0)))
-        .layout(flex::row().gap(8.0).align(Align::Center))
-        .pad(Sides::new().left(10.0).right(10.0));
+        .layout(flex::row().gap(6.0).align(Align::Center))
+        .pad(Sides::new().left(8.0).right(8.0));
     header
         .child()
         .build(|ui: Ui<'_>| bold(ui, "BLIT", 18.0, ORANGE));
     let name = PAGES[view.page % PAGES.len()];
     header
         .child()
-        .build(|ui: Ui<'_>| bold(ui, name, 14.0, TEXT));
+        .build(|ui: Ui<'_>| bold(ui, name, 12.0, TEXT));
     spacer(&mut header);
     let fps = format!("{} fps", (view.fps + 0.5) as u32);
     header
         .child()
-        .build(|ui: Ui<'_>| mono(ui, &fps, 12.0, MUTED));
+        .build(|ui: Ui<'_>| mono(ui, &fps, 10.0, MUTED));
 }
 
 fn hello(mut body: Flex<'_>, view: &View<'_>) {
@@ -299,18 +298,12 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
             .child()
             .item(flex::item().width(Sizing::grow()))
             .layout(flex::column().gap(4.0).align(Align::Stretch));
-        {
-            let mut values = right.child().layout(flex::row().align(Align::Center));
-            let hex = format!("#{r:02X}{g:02X}{b:02X}");
-            values
-                .child()
-                .build(|ui: Ui<'_>| mono(ui, &hex, 12.0, TEXT));
-            spacer(&mut values);
-            let hue = format!("hue {}", view.hue as u32 % 360);
-            values
-                .child()
-                .build(|ui: Ui<'_>| text(ui, &hue, 10.0, MUTED));
-        }
+        let hex = format!("#{r:02X}{g:02X}{b:02X}");
+        right.child().build(|ui: Ui<'_>| mono(ui, &hex, 12.0, TEXT));
+        let hue = format!("hue {}", view.hue as u32 % 360);
+        right
+            .child()
+            .build(|ui: Ui<'_>| text(ui, &hue, 10.0, MUTED));
         // the panel's inner width less the swatch and the gap
         let width = WIDTH as f32 - 16.0 - 20.0 - 50.0;
         for (value, color) in [(r, RED), (g, GREEN), (b, BLUE)] {
@@ -363,10 +356,5 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
             let color = if us <= 16_667 { GREEN } else { YELLOW };
             block(&mut chart, 3.0, height, Rectangle::new().background(color));
         }
-        drop(chart);
-        let presses = format!("{} BOOT presses", view.presses);
-        panel
-            .child()
-            .build(|ui: Ui<'_>| text(ui, &presses, 10.0, MUTED));
     });
 }

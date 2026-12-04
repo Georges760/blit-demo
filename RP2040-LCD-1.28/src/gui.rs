@@ -91,7 +91,12 @@ fn label_at(
 ) {
     canvas
         .child()
-        .item(LogicalRect::new(x - 60.0, y - size * 0.6, 120.0, size * 1.3))
+        .item(LogicalRect::new(
+            x - 60.0,
+            y - size * 0.6,
+            120.0,
+            size * 1.3,
+        ))
         .build(|ui: Ui<'_>| centred(ui, s, size, weight, color));
 }
 
@@ -333,7 +338,7 @@ fn sensors(mut body: Flex<'_>, view: &View<'_>) {
             .build(|ui: Ui<'_>| text(ui, "no IMU on I2C1", 12.0, RED));
         return;
     }
-    let width = COLUMN - 20.0;
+    let width = COLUMN - 16.0;
     let axes = |panel: &mut Flex<'_>, values: [f32; 3], range: f32, digits: usize| {
         for (name, value, color) in [
             ("X", values[0], RED),
@@ -345,6 +350,9 @@ fn sensors(mut body: Flex<'_>, view: &View<'_>) {
                 .layout(flex::row().gap(6.0).align(Align::Center));
             line.child().build(|ui: Ui<'_>| bold(ui, name, 12.0, color));
             bipolar(&mut line, width - 64.0, value, range, color);
+            // what rounds to zero shows as zero, without a sign
+            let half = 0.5 / [1.0, 10.0, 100.0][digits.min(2)];
+            let value = if value.abs() < half { 0.0 } else { value };
             let value = format!("{value:+.digits$}");
             line.child()
                 .item(flex::item().width(Sizing::fixed(40.0)))
@@ -354,17 +362,38 @@ fn sensors(mut body: Flex<'_>, view: &View<'_>) {
     let mut column = body
         .child()
         .item(flex::item().width(Sizing::fixed(COLUMN)))
-        .layout(flex::column().gap(6.0).align(Align::Stretch));
-    panel(&mut column, "ACCELERATION, g", |panel| {
+        .layout(flex::column().gap(4.0).align(Align::Stretch));
+    let temperature = format!("{:.1} °C", motion.temperature);
+    tight_panel(&mut column, "ACCELERATION, g", "", |panel| {
         axes(panel, motion.accel, 1.5, 2)
     });
-    panel(&mut column, "ROTATION, °/s", |panel| {
+    tight_panel(&mut column, "ROTATION, °/s", &temperature, |panel| {
         axes(panel, motion.gyro, 250.0, 0)
     });
-    drop(column);
-    let temperature = format!("{:.1} °C", motion.temperature);
-    body.child()
-        .build(|ui: Ui<'_>| text(ui, &temperature, 10.0, MUTED));
+}
+
+/// A panel for the round screen, tighter than the square ones: its title on the left, `aside` on
+/// the right.
+fn tight_panel(parent: &mut Flex<'_>, title: &str, aside: &str, build: impl FnOnce(&mut Flex<'_>)) {
+    let mut panel = parent
+        .child()
+        .layout(flex::column().gap(3.0).align(Align::Stretch))
+        .pad(Sides::new().top(5.0).bottom(6.0).left(8.0).right(8.0));
+    panel.insert(
+        Rectangle::new()
+            .background(PANEL)
+            .border(Border::solid(1.0, EDGE))
+            .radius(BorderRadius::all(10.0)),
+    );
+    {
+        let mut head = panel.child().layout(flex::row().align(Align::Center));
+        head.child()
+            .build(|ui: Ui<'_>| bold(ui, title, 10.0, MUTED));
+        spacer(&mut head);
+        head.child()
+            .build(|ui: Ui<'_>| text_right(ui, aside, 10.0, MUTED));
+    }
+    build(&mut panel);
 }
 
 fn frames(mut body: Flex<'_>, view: &View<'_>) {
