@@ -1,4 +1,4 @@
-# blit-demo: RP2040
+# blit-demo: RP2040-LCD-1.28
 
 [BLIT](https://crates.io/crates/blit-ui) without `std` on the Waveshare RP2040-LCD-1.28: embassy,
 BLIT's CPU renderer drawing into a frame buffer in RAM, only the rectangles that changed sent to

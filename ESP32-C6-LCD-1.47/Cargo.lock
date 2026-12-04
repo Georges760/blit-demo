@@ -76,7 +76,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "blit-demo"
+name = "blit-demo-common"
+version = "0.1.0"
+dependencies = [
+ "blit-cpu",
+ "blit-gui",
+ "blit-ui",
+ "blit-widget",
+ "embassy-time",
+ "fontdue",
+ "libm",
+]
+
+[[package]]
+name = "blit-demo-esp32-c6-lcd-1-47"
 version = "0.1.0"
 dependencies = [
  "blit-demo-common",
@@ -97,19 +110,6 @@ dependencies = [
  "libm",
  "smart-leds-trait",
  "static_cell",
-]
-
-[[package]]
-name = "blit-demo-common"
-version = "0.1.0"
-dependencies = [
- "blit-cpu",
- "blit-gui",
- "blit-ui",
- "blit-widget",
- "embassy-time",
- "fontdue",
- "libm",
 ]
 
 [[package]]

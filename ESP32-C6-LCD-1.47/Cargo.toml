@@ -1,5 +1,5 @@
 [package]
-name = "blit-demo"
+name = "blit-demo-esp32-c6-lcd-1-47"
 description = "BLIT on the Waveshare ESP32-C6-LCD-1.47: an immediate-mode UI on its 172 x 320 ST7789"
 version = "0.1.0"
 edition = "2024"

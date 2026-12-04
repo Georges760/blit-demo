@@ -1,23 +1,26 @@
-# blit-demo: ESP32-C6
+# blit-demo: ESP32-C6-LCD-1.3
 
 [BLIT](https://crates.io/crates/blit-ui), the immediate-mode UI toolkit, without `std` on the
-Waveshare ESP32-C6-LCD-1.47: esp-hal 1.2 and embassy (through esp-rtos), BLIT's CPU renderer
-drawing into a frame buffer in RAM, and only the rectangles that changed sent to the 1.47"
-ST7789 over SPI with DMA.
+Waveshare ESP32-C6-LCD-1.3: esp-hal 1.2 and embassy (through esp-rtos), BLIT's CPU renderer
+drawing into a frame buffer in RAM, and only the rectangles that changed sent to the 1.3"
+ST7789V2 over SPI with DMA. The same chip, pins and LED as the ESP32-C6-LCD-1.47, a square
+screen: its pages are laid out for it.
 
 Four pages, the BOOT button or an 8 s timer going from one to the next:
 
 - **Hello**: the title on a gradient, the board, the heap, the uptime.
 - **Motion**: a level meter, pulsing dots and a progress bar, a bouncing ball.
-- **Colour**: a pointer going round a hue wheel; the RGB LED shows the same colour.
-- **Frames**: what each frame costs, the frame times of the last second.
+- **Colour**: a pointer going round a hue wheel, beside the colour the RGB LED shows.
+- **Frames**: what each frame costs, the frame times of the last 3.6 seconds.
+
+The header shows the frame rate; frames run as fast as they come.
 
 ## The board
 
 | | |
 |---|---|
-| SoC | ESP32-C6 (RISC-V RV32IMAC, 160 MHz, no FPU), 512 KB SRAM, no PSRAM |
-| LCD | ST7789, 172 x 320 (columns 34 to 205 of its 240), RGB565, colours inverted |
+| SoC | ESP32-C6FH4 (RISC-V RV32IMAC, 160 MHz, no FPU), 512 KB SRAM, 4 MB flash, no PSRAM |
+| LCD | ST7789V2, 240 x 240 (rows 0 to 239 of its 320), RGB565, colours inverted, the vendor's porch, voltages and gamma |
 | LCD bus | SPI2: SCLK GPIO7, MOSI GPIO6, CS GPIO14, DC GPIO15, RST GPIO21; backlight GPIO22 (high on) |
 | TF card | on the same bus, CS GPIO4 (kept high), MISO GPIO5 |
 | RGB LED | WS2812 (GRB) on GPIO8, driven by the RMT |

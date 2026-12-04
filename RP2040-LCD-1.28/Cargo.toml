@@ -1,5 +1,5 @@
 [package]
-name = "blit-demo-rp2040"
+name = "blit-demo-rp2040-lcd-1-28"
 description = "BLIT on the Waveshare RP2040-LCD-1.28: an immediate-mode UI on its round 240 x 240 GC9A01"
 version = "0.1.0"
 edition = "2024"
