@@ -1,0 +1,46 @@
+[package]
+name = "blit-demo"
+description = "BLIT on the Waveshare ESP32-C6-LCD-1.47: an immediate-mode UI on its 172 x 320 ST7789"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
+publish = false
+
+[dependencies]
+esp-hal = { version = "1.2.3", features = ["defmt", "esp32c6", "unstable"] }
+esp-rtos = { version = "0.4.0", features = ["defmt", "embassy", "esp32c6"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["defmt", "esp32c6"] }
+esp-alloc = { version = "0.11.0", features = ["defmt", "esp32c6"] }
+esp-backtrace = { version = "0.20.0", features = ["defmt", "esp32c6", "panic-handler"] }
+esp-println = { version = "0.18.0", features = ["defmt-espflash", "esp32c6"] }
+# the RGB LED (a WS2812) through the RMT
+esp-hal-smartled = "0.18.0"
+smart-leds-trait = "0.3"
+embassy-executor = { version = "0.10.0", features = ["defmt"] }
+embassy-time = { version = "0.5.1", features = ["defmt"] }
+defmt = "1.0"
+static_cell = "2.1"
+libm = "0.2"
+
+# the user interface: BLIT built without std (`blit-ui` is the crate `blit`)
+blit-ui = "0.1"
+blit-gui = "0.1"
+blit-cpu = { version = "0.1", default-features = false }
+blit-widget = { version = "0.1", default-features = false }
+
+[build-dependencies]
+# renders the display's glyphs
+fontdue = "0.9"
+
+[profile.dev]
+# BLIT's layout and rasterizer unoptimised are far too slow for a frame rate
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+incremental = false
+lto = "fat"
+opt-level = 3
