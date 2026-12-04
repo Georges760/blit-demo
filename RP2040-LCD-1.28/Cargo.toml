@@ -54,6 +54,6 @@ opt-level = 3
 
 [patch.crates-io]
 # blit-ui 0.1.0 whose frame stores count their epochs with portable-atomic where the target has no
-# atomic read-modify-write, as the Cortex-M0+: the `portable-atomic-epoch` branch of the BLIT
-# checkout, from the commit 0.1.0 was published from (local only for now)
-blit-ui = { path = "../../upstream/blit/blit" }
+# atomic read-modify-write, as the Cortex-M0+: the `portable-atomic-epoch` branch of the fork, from
+# the commit 0.1.0 was published from (nicoburniske/blit#14)
+blit-ui = { git = "https://github.com/Georges760/blit", branch = "portable-atomic-epoch" }

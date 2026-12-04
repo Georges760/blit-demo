@@ -165,6 +165,7 @@ dependencies = [
 [[package]]
 name = "blit-ui"
 version = "0.1.0"
+source = "git+https://github.com/Georges760/blit?branch=portable-atomic-epoch#a25e111514447c096448a012e9f1baa19d4e9fb2"
 dependencies = [
  "portable-atomic",
 ]

@@ -91,7 +91,7 @@ fn label_at(
 ) {
     canvas
         .child()
-        .item(LogicalRect::new(x - 30.0, y - size * 0.6, 60.0, size * 1.3))
+        .item(LogicalRect::new(x - 60.0, y - size * 0.6, 120.0, size * 1.3))
         .build(|ui: Ui<'_>| centred(ui, s, size, weight, color));
 }
 

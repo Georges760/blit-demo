@@ -1,0 +1,22 @@
+[package]
+name = "rp2040-lcd-1-28-emu"
+description = "The Waveshare RP2040-LCD-1.28 on rp2040-rax: its round GC9A01, its QMI8658 moved by turning the board in 3D, in a window"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
+publish = false
+
+[dependencies]
+# the SPI controllers (PL022), which the panel is on, and the BOOTSEL read through the flash's chip select
+rp2040-rax = { git = "https://github.com/GPTechinno/rp2040-rax", rev = "697bd8d806444e04d95c79f4a3797ef35a659f54" }
+png = "0.18"
+blit-ui = "0.1"
+blit-desktop = { version = "0.1", default-features = false, features = ["cpu"] }
+blit-gui = "0.1"
+blit-gui-widget = "0.1"
+blit-text-parley = { version = "0.1", default-features = false }
+
+[profile.release]
+debug = 1
