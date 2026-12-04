@@ -11,8 +11,11 @@ what they share: the text system with its glyphs rendered at build time, the scr
 | [`ESP32-C6-LCD-1.3`](ESP32-C6-LCD-1.3) | Waveshare ESP32-C6-LCD-1.3 | ESP32-C6 (RISC-V, 160 MHz) | 1.3" ST7789V2, 240 x 240 |
 | [`RP2040-LCD-1.28`](RP2040-LCD-1.28) | Waveshare RP2040-LCD-1.28 | RP2040 (Cortex-M0+, 125 MHz) | 1.28" GC9A01, 240 x 240 round; QMI8658 IMU |
 
-Emulators: [`RP2040-LCD-1.28-emu`](RP2040-LCD-1.28-emu), the RP2040-LCD-1.28 on rp2040-rax in a
-BLIT window, the board in 3D turned with the mouse, its IMU feeling it.
+Emulators, each a BLIT window with the board in 3D turned with the mouse, its panel showing the
+firmware's, unmodified: [`RP2040-LCD-1.28-emu`](RP2040-LCD-1.28-emu), the RP2040-LCD-1.28 on
+rp2040-rax, its IMU feeling the board turned; [`ESP32-C6-LCD-emu`](ESP32-C6-LCD-emu), the
+ESP32-C6-LCD-1.47 and the ESP32-C6-LCD-1.3 (`--board 1.3`) on esp32c6-rax, their LED and BOOT
+button.
 
 The pictures of the pages in the boards' READMEs: the RP2040's captured from its emulator, the
 ESP32-C6 boards' drawn on the PC by their firmware's own code with

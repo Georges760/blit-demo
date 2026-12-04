@@ -32,7 +32,7 @@ in
   # id), added at each shell's start, kept until Hyprland reloads its config.
   enterShell = ''
     if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null; then
-      rule='match:title ^(RP2040-LCD-1.28 emulator)$'
+      rule='match:title ^(RP2040-LCD-1.28|ESP32-C6-LCD-1.47|ESP32-C6-LCD-1.3) emulator$'
       for effect in "float on" "center on"; do
         hyprctl keyword windowrule "$effect, $rule" >/dev/null || true
       done

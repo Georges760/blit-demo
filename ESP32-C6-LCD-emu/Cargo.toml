@@ -1,0 +1,22 @@
+[package]
+name = "esp32-c6-lcd-emu"
+description = "Waveshare's ESP32-C6-LCD-1.47 and ESP32-C6-LCD-1.3 on esp32c6-rax: their ST7789, their RGB LED, their BOOT button, the board in 3D in a window"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
+publish = false
+
+[dependencies]
+esp32c6-rax = { git = "https://github.com/GPTechinno/esp32c6-rax", rev = "4b747be50a623445fe406558253a2d63fac4e4c7" }
+defmt-decoder = "1.2"
+png = "0.18"
+blit-ui = "0.1"
+blit-desktop = { version = "0.1", default-features = false, features = ["cpu"] }
+blit-gui = "0.1"
+blit-gui-widget = "0.1"
+blit-text-parley = { version = "0.1", default-features = false }
+
+[profile.release]
+debug = 1
