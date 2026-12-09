@@ -50,8 +50,8 @@ the next run's log.
 
 ## BLIT on the Cortex-M0+
 
-The M0+ has atomic loads and stores but no read-modify-write, which blit-ui 0.1.0 uses for its
-frame stores' epochs: `Cargo.toml` patches blit-ui with a branch that takes portable-atomic's
-`AtomicU32` on such targets (`critical-section`, from embassy-rp). The float arithmetic goes
-through the RP2040's ROM routines (embassy-rp's `intrinsics` features), much faster than
-compiler-builtins' on the M0+.
+The M0+ has atomic loads and stores but no read-modify-write, which BLIT's frame stores count
+their epochs with: on such a target the binary gives them their epoch source, here with
+`blit::frame_epoch!` over portable-atomic's `AtomicU32` (`critical-section`, from embassy-rp).
+The float arithmetic goes through the RP2040's ROM routines (embassy-rp's `intrinsics`
+features), much faster than compiler-builtins' on the M0+.

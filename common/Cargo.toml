@@ -9,11 +9,12 @@ authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
 publish = false
 
 [dependencies]
-# BLIT built without std (`blit-ui` is the crate `blit`)
-blit-ui = "0.1"
-blit-gui = "0.1"
-blit-cpu = { version = "0.1", default-features = false }
-blit-widget = { version = "0.1", default-features = false }
+# BLIT built without std (`blit-ui` is the crate `blit`), from upstream `master` until its next
+# release
+blit-ui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-gui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-cpu = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
+blit-widget = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
 embassy-time = "0.5.1"
 libm = "0.2"
 

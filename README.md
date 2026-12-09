@@ -22,6 +22,10 @@ ESP32-C6 boards' drawn on the PC by their firmware's own code with
 [`screenshots`](screenshots) (`cargo run --release --bin esp32-c6-lcd-1-47`, `--bin
 esp32-c6-lcd-1-3`).
 
+BLIT comes from its upstream `master` by git until its next release (its API changed since 0.1.0,
+and the epoch source of targets without atomic read-modify-write, which the RP2040 needs, came
+after it).
+
 The devenv at this root serves every board: from a board's folder,
 `devenv shell -- cargo run --release` builds, flashes and shows the log (direnv loads the devenv
 on `cd`).

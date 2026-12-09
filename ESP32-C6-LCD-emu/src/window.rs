@@ -10,7 +10,11 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use blit::Sides;
-use blit_desktop::{Application, Config, DesktopContext, EventLoopProxy, TaskScope, cpu};
+use blit_desktop::winit::dpi::LogicalSize;
+use blit_desktop::winit::window::{Window, WindowAttributes};
+use blit_desktop::{
+    Application, DesktopContext, EventLoopProxy, GraphicsBackend, GraphicsError, cpu,
+};
 use blit_gui::color::Color;
 use blit_gui::image::{Image, ImageData, ImageFormat, ImagePixels, ImageSampling};
 use blit_gui::rectangle::Rectangle;
@@ -264,12 +268,12 @@ fn families(
     names
 }
 
-fn graphics() -> cpu::Backend {
+fn graphics(window: Arc<Window>) -> Result<cpu::Backend, GraphicsError> {
     let mut text = blit_text_parley::Backend::default();
     let sans = families(&mut text, FONT);
     let mono = families(&mut text, FONT_MONO);
     let text = text.font(FontId::default(), sans).font(MONO, mono);
-    cpu::Backend::new(text, cpu::Config::default())
+    cpu::Backend::new(window, text, cpu::Config::default())
 }
 
 fn text(mut ui: Ui<'_>, s: &str, size: f32, color: Color) {
@@ -300,7 +304,7 @@ fn button(ui: Ui<'_>, label: &str, on: bool) -> press::Response {
             .border(Border::solid(1.5, ACCENT))
             .radius(BorderRadius::all(5.0)),
     );
-    b.child().build(|ui: Ui<'_>| text(ui, label, 13.0, TEXT));
+    text(b.child().ui(), label, 13.0, TEXT);
     press
 }
 
@@ -313,16 +317,14 @@ fn led(ui: Ui<'_>, rgb: [u8; 3]) {
                 .width(Sizing::fixed(18.0))
                 .height(Sizing::fixed(18.0)),
         )
-        .build(|mut ui: Ui<'_>| {
-            ui.insert(
-                Rectangle::new()
-                    .background(Color::rgb(rgb[0], rgb[1], rgb[2]))
-                    .border(Border::solid(1.0, MUTED))
-                    .radius(BorderRadius::all(9.0)),
-            );
-        });
+        .insert(
+            Rectangle::new()
+                .background(Color::rgb(rgb[0], rgb[1], rgb[2]))
+                .border(Border::solid(1.0, MUTED))
+                .radius(BorderRadius::all(9.0)),
+        );
     let label = format!("RGB LED #{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2]);
-    row.child().build(|ui: Ui<'_>| mono(ui, &label, 12.0, TEXT));
+    mono(row.child().ui(), &label, 12.0, TEXT);
 }
 
 /// A point of the view on the trackball: inside its circle on the sphere, outside on its rim.
@@ -344,12 +346,9 @@ fn title(kind: Kind) -> String {
     format!("{} emulator", kind.name())
 }
 
-impl Application for App {
-    type Input = Wake;
-    type Graphics = cpu::Backend;
-    type Context = Ctx;
-
-    fn new(proxy: EventLoopProxy<Wake>, _: TaskScope<Self>, _: &mut Ctx) -> Self {
+impl App {
+    /// Starts the board's thread, which wakes the window through `proxy`.
+    fn new(proxy: EventLoopProxy<Wake>) -> Self {
         let o = HANDOFF.lock().unwrap().take().expect("emulator handoff");
         let kind = o.kind;
         let elf = o.elf();
@@ -393,6 +392,12 @@ impl Application for App {
             boot: false,
         }
     }
+}
+
+impl Application for App {
+    type Input = Wake;
+    type Graphics = cpu::Backend;
+    type Context = Ctx;
 
     fn input(&mut self, _: Wake) {}
 
@@ -429,22 +434,23 @@ impl Application for App {
 
         // The board, turned by dragging it.
         {
-            let image = root.context_mut().create_image(ImageData::new(
+            let image = root.context_mut().graphics.create_image(ImageData::new(
                 ImagePixels::Owned(self.view.rgba.clone().into_boxed_slice()),
                 ImageFormat::Rgba8,
                 VIEW as u32,
                 VIEW as u32,
             ));
-            let mut board = root.child().item(
-                flex::item()
-                    .width(Sizing::fixed(VIEW as f32))
-                    .height(Sizing::fixed(VIEW as f32)),
-            );
+            let mut board = root
+                .child()
+                .item(
+                    flex::item()
+                        .width(Sizing::fixed(VIEW as f32))
+                        .height(Sizing::fixed(VIEW as f32)),
+                )
+                .ui();
             let area = board.area();
             let drag = board.interact(interact::drag());
-            if let Ok(image) = image {
-                board.insert(Image::new(&image).sampling(ImageSampling::Nearest));
-            }
+            board.insert(Image::new(&image).sampling(ImageSampling::Nearest));
             if let (true, Some(area)) = (drag.active, area) {
                 let here = (drag.position.x - area.x, drag.position.y - area.y);
                 if let Some(from) = self.drag_from {
@@ -471,14 +477,12 @@ impl Application for App {
                     .radius(BorderRadius::all(8.0)),
             );
             let name = title(self.kind);
-            side.child()
-                .build(|ui: Ui<'_>| text(ui, &name, 16.0, ACCENT));
+            text(side.child().ui(), &name, 16.0, ACCENT);
             let about = format!(
                 "ESP32-C6 on esp32c6-rax, ST7789 {}x{}; {}",
                 size.width, size.height, self.firmware
             );
-            side.child()
-                .build(|ui: Ui<'_>| text(ui, &about, 12.0, MUTED));
+            text(side.child().ui(), &about, 12.0, MUTED);
             let pace = format!(
                 "{:.1} s virtual, x{:.2} real time, {:.0} MIPS{}",
                 snap.virtual_s,
@@ -486,59 +490,48 @@ impl Application for App {
                 snap.mips,
                 if snap.paused { ", paused" } else { "" }
             );
-            side.child().build(|ui: Ui<'_>| text(ui, &pace, 12.0, TEXT));
+            text(side.child().ui(), &pace, 12.0, TEXT);
             if let Some(stopped) = &snap.stopped {
-                side.child()
-                    .build(|ui: Ui<'_>| text(ui, stopped, 13.0, BAD));
+                text(side.child().ui(), stopped, 13.0, BAD);
             }
             {
                 let mut row = side
                     .child()
                     .layout(flex::row().gap(10.0).align(Align::Center));
-                pause = row
-                    .child()
-                    .build(|ui: Ui<'_>| button(ui, "PAUSE", snap.paused));
-                realtime = row
-                    .child()
-                    .build(|ui: Ui<'_>| button(ui, "REAL TIME", snap.realtime));
-                restart = row.child().build(|ui: Ui<'_>| button(ui, "RESTART", false));
+                pause = button(row.child().ui(), "PAUSE", snap.paused);
+                realtime = button(row.child().ui(), "REAL TIME", snap.realtime);
+                restart = button(row.child().ui(), "RESTART", false);
             }
             {
                 let mut row = side
                     .child()
                     .layout(flex::row().gap(10.0).align(Align::Center));
-                boot = row
-                    .child()
-                    .build(|ui: Ui<'_>| button(ui, "BOOT", self.boot));
-                reset = row.child().build(|ui: Ui<'_>| button(ui, "RESET", false));
-                face_up = row.child().build(|ui: Ui<'_>| button(ui, "FACE UP", false));
-                rear = row.child().build(|ui: Ui<'_>| button(ui, "REAR", false));
+                boot = button(row.child().ui(), "BOOT", self.boot);
+                reset = button(row.child().ui(), "RESET", false);
+                face_up = button(row.child().ui(), "FACE UP", false);
+                rear = button(row.child().ui(), "REAR", false);
             }
-            side.child().build(|ui: Ui<'_>| {
-                text(
-                    ui,
-                    "Drag the board: in its middle to tilt it, near its edge to spin it.",
-                    12.0,
-                    MUTED,
-                )
-            });
+            text(
+                side.child().ui(),
+                "Drag the board: in its middle to tilt it, near its edge to spin it.",
+                12.0,
+                MUTED,
+            );
             let screen = format!(
                 "screen {}, backlight {}",
                 if snap.showing { "on" } else { "off" },
                 if snap.backlight { "on" } else { "off" }
             );
-            side.child()
-                .build(|ui: Ui<'_>| mono(ui, &screen, 12.0, TEXT));
-            side.child().build(|ui: Ui<'_>| led(ui, snap.led));
-            side.child()
-                .build(|ui: Ui<'_>| text(ui, "USB serial", 14.0, ACCENT));
+            mono(side.child().ui(), &screen, 12.0, TEXT);
+            led(side.child().ui(), snap.led);
+            text(side.child().ui(), "USB serial", 14.0, ACCENT);
             let mut log = side
                 .child()
                 .item(flex::item().grow())
-                .layout(flex::column().gap(2.0))
-                .clip(BorderRadius::all(4.0));
+                .layout(flex::column().gap(2.0));
+            log.clip_rounded(BorderRadius::all(4.0));
             for line in snap.logs.iter().rev().take(26).rev() {
-                log.child().build(|ui: Ui<'_>| mono(ui, line, 11.0, MUTED));
+                mono(log.child().ui(), line, 11.0, MUTED);
             }
         }
 
@@ -577,12 +570,18 @@ fn send(command: Command) {
 pub fn run(o: Options) {
     let name = title(o.kind);
     *HANDOFF.lock().unwrap() = Some(o);
-    let result = blit_desktop::run::<App>(Config {
-        title: name,
-        width: (VIEW as f32 + SIDE + 3.0 * GAP) as u32,
-        height: (VIEW as f32 + 2.0 * GAP) as u32,
-        context: DesktopContext::new(graphics()),
-    });
+    let result = blit_desktop::run::<App>(
+        WindowAttributes::default()
+            .with_title(name)
+            .with_inner_size(LogicalSize::new(
+                (VIEW as f32 + SIDE + 3.0 * GAP) as u32,
+                (VIEW as f32 + 2.0 * GAP) as u32,
+            )),
+        |proxy, _, window| {
+            let graphics = graphics(window.clone())?;
+            Ok((App::new(proxy), DesktopContext::new(window, graphics)))
+        },
+    );
     if let Some(session) = SESSION.lock().unwrap().take() {
         session.stop();
     }

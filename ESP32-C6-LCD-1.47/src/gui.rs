@@ -67,18 +67,12 @@ fn header(root: &mut Flex<'_>, view: &View<'_>) {
         .item(flex::item().height(Sizing::fixed(34.0)))
         .layout(flex::row().gap(6.0).align(Align::Center))
         .pad(Sides::new().left(8.0).right(8.0));
-    header
-        .child()
-        .build(|ui: Ui<'_>| bold(ui, "BLIT", 18.0, ORANGE));
+    bold(header.child().ui(), "BLIT", 18.0, ORANGE);
     let name = PAGES[view.page % PAGES.len()];
-    header
-        .child()
-        .build(|ui: Ui<'_>| bold(ui, name, 12.0, TEXT));
+    bold(header.child().ui(), name, 12.0, TEXT);
     spacer(&mut header);
     let fps = format!("{} fps", (view.fps + 0.5) as u32);
-    header
-        .child()
-        .build(|ui: Ui<'_>| mono(ui, &fps, 10.0, MUTED));
+    mono(header.child().ui(), &fps, 10.0, MUTED);
 }
 
 fn hello(mut body: Flex<'_>, view: &View<'_>) {
@@ -98,14 +92,12 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
                 .background(LinearGradient::new(&STOPS).angle(45.0))
                 .radius(BorderRadius::all(14.0)),
         );
-        hero.child()
-            .build(|ui: Ui<'_>| bold(ui, "BLIT", 44.0, Color::WHITE));
-        hero.child()
-            .build(|ui: Ui<'_>| text(ui, "immediate-mode UI", 12.0, Color::WHITE));
+        bold(hero.child().ui(), "BLIT", 44.0, Color::WHITE);
+        text(hero.child().ui(), "immediate-mode UI", 12.0, Color::WHITE);
     }
     body.child()
         .item(flex::item().height(Sizing::fixed(2.0)))
-        .build(|_: Ui<'_>| {});
+        .ui();
     panel(&mut body, "THIS BOARD", |panel| {
         row(panel, "Chip", "ESP32-C6");
         row(panel, "CPU", "RISC-V 160 MHz");
@@ -115,13 +107,11 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
         row(panel, "Heap", &heap);
         row(panel, "Up", &duration(view.uptime));
     });
-    body.child().build(|mut ui: Ui<'_>| {
-        ui.insert(
-            Text::new("press BOOT for the next page")
-                .style(TextStyle::new().size(10.0).color(MUTED))
-                .options(TextOptions::new().horizontal_align(HorizontalAlign::Center)),
-        );
-    });
+    body.child().insert(
+        Text::new("press BOOT for the next page")
+            .style(TextStyle::new().size(10.0).color(MUTED))
+            .options(TextOptions::new().horizontal_align(HorizontalAlign::Center)),
+    );
 }
 
 fn motion(mut body: Flex<'_>, view: &View<'_>) {
@@ -170,7 +160,7 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
         }
         line.child()
             .item(flex::item().width(Sizing::fixed(4.0)))
-            .build(|_: Ui<'_>| {});
+            .ui();
         let mut right = line
             .child()
             .item(flex::item().width(Sizing::grow()))
@@ -179,13 +169,9 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
         let percent = format!("{} %", (progress * 100.0) as u32);
         {
             let mut label = right.child().layout(flex::row());
-            label
-                .child()
-                .build(|ui: Ui<'_>| text(ui, "Assets", 12.0, TEXT));
+            text(label.child().ui(), "Assets", 12.0, TEXT);
             spacer(&mut label);
-            label
-                .child()
-                .build(|ui: Ui<'_>| mono(ui, &percent, 12.0, MUTED));
+            mono(label.child().ui(), &percent, 12.0, MUTED);
         }
         bar(&mut right, 80.0, 8.0, progress, BLUE);
     });
@@ -203,9 +189,7 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
                 .background(TRACK)
                 .radius(BorderRadius::all(ball / 2.0)),
         );
-        lane.child()
-            .item(flex::item().width(Sizing::fixed(x)))
-            .build(|_: Ui<'_>| {});
+        lane.child().item(flex::item().width(Sizing::fixed(x))).ui();
         block(
             &mut lane,
             ball,
@@ -299,11 +283,9 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
             .item(flex::item().width(Sizing::grow()))
             .layout(flex::column().gap(4.0).align(Align::Stretch));
         let hex = format!("#{r:02X}{g:02X}{b:02X}");
-        right.child().build(|ui: Ui<'_>| mono(ui, &hex, 12.0, TEXT));
+        mono(right.child().ui(), &hex, 12.0, TEXT);
         let hue = format!("hue {}", view.hue as u32 % 360);
-        right
-            .child()
-            .build(|ui: Ui<'_>| text(ui, &hue, 10.0, MUTED));
+        text(right.child().ui(), &hue, 10.0, MUTED);
         // the panel's inner width less the swatch and the gap
         let width = WIDTH as f32 - 16.0 - 20.0 - 50.0;
         for (value, color) in [(r, RED), (g, GREEN), (b, BLUE)] {
@@ -322,14 +304,13 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
                 .justify(Justify::Center),
         );
         let fps = format!("{}", (view.fps + 0.5) as u32);
-        big.child().build(|ui: Ui<'_>| bold(ui, &fps, 44.0, ORANGE));
+        bold(big.child().ui(), &fps, 44.0, ORANGE);
         // up from the bottom, near the figure's baseline
         let mut unit = big
             .child()
             .layout(flex::column())
             .pad(Sides::new().bottom(8.0));
-        unit.child()
-            .build(|ui: Ui<'_>| text(ui, "frames/s", 12.0, MUTED));
+        text(unit.child().ui(), "frames/s", 12.0, MUTED);
     }
     panel(&mut body, "LAST FRAME", |panel| {
         row(panel, "Render", &ms(stats.render_us));

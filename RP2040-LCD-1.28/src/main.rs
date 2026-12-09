@@ -67,6 +67,13 @@ const HEAP_SIZE: usize = 104 * 1024;
 #[global_allocator]
 static HEAP: Heap = Heap::empty();
 
+// BLIT's frame stores number their epochs from this counter, the Cortex-M0+ having no atomic
+// read-modify-write: portable-atomic's goes through the critical section.
+blit::frame_epoch!(unsafe || {
+    static NEXT_EPOCH: AtomicU32 = AtomicU32::new(1);
+    NEXT_EPOCH.fetch_add(1, Ordering::Relaxed)
+});
+
 /// The frame buffer.
 static FRAME_BUFFER: ConstStaticCell<[Rgb565; WIDTH * HEIGHT]> =
     ConstStaticCell::new([Rgb565::BLACK; WIDTH * HEIGHT]);

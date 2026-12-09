@@ -25,12 +25,12 @@ defmt = "1.0"
 static_cell = "2.1"
 libm = "0.2"
 
-# the user interface: BLIT built without std (`blit-ui` is the crate `blit`), with what the
-# demos share
+# the user interface: BLIT built without std (`blit-ui` is the crate `blit`), from upstream
+# `master` until its next release, with what the demos share
 blit-demo-common = { path = "../common" }
-blit-ui = "0.1"
-blit-gui = "0.1"
-blit-widget = { version = "0.1", default-features = false }
+blit-ui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-gui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-widget = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
 
 [profile.dev]
 # BLIT's layout and rasterizer unoptimised are far too slow for a frame rate

@@ -10,9 +10,10 @@ publish = false
 
 [dependencies]
 blit-demo-common = { path = "../common" }
-blit-ui = "0.1"
-blit-gui = "0.1"
-blit-widget = { version = "0.1", default-features = false }
+# BLIT from upstream `master` until its next release (`blit-ui` is the crate `blit`)
+blit-ui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-gui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-widget = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
 # the screen's clock, on the PC
 embassy-time = { version = "0.5.1", features = ["std"] }
 libm = "0.2"

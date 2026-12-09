@@ -89,15 +89,21 @@ fn label_at(
     weight: u16,
     color: Color,
 ) {
-    canvas
-        .child()
-        .item(LogicalRect::new(
-            x - 60.0,
-            y - size * 0.6,
-            120.0,
-            size * 1.3,
-        ))
-        .build(|ui: Ui<'_>| centred(ui, s, size, weight, color));
+    centred(
+        canvas
+            .child()
+            .item(LogicalRect::new(
+                x - 60.0,
+                y - size * 0.6,
+                120.0,
+                size * 1.3,
+            ))
+            .ui(),
+        s,
+        size,
+        weight,
+        color,
+    );
 }
 
 /// A disc of `size` filling a `rect` layout of that size.
@@ -157,8 +163,7 @@ pub fn page(ui: Ui<'_>, view: &View<'_>) {
         .pad(Sides::new().top(16.0).bottom(6.0));
     root.insert(Rectangle::new().background(BACKGROUND));
     let title = TITLES[view.page % TITLES.len()];
-    root.child()
-        .build(|ui: Ui<'_>| bold(ui, title, 12.0, MUTED));
+    bold(root.child().ui(), title, 12.0, MUTED);
     let body = root
         .child()
         .item(flex::item().height(Sizing::grow()))
@@ -177,7 +182,7 @@ pub fn page(ui: Ui<'_>, view: &View<'_>) {
     }
     dots(&mut root, PAGES.len(), view.page, 14.0);
     let fps = format!("{} fps", (view.fps + 0.5) as u32);
-    root.child().build(|ui: Ui<'_>| mono(ui, &fps, 10.0, MUTED));
+    mono(root.child().ui(), &fps, 10.0, MUTED);
 }
 
 fn hello(mut body: Flex<'_>, view: &View<'_>) {
@@ -196,11 +201,9 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
                 .background(LinearGradient::new(&STOPS).angle(45.0))
                 .radius(BorderRadius::all(29.0)),
         );
-        hero.child()
-            .build(|ui: Ui<'_>| bold(ui, "BLIT", 44.0, Color::WHITE));
+        bold(hero.child().ui(), "BLIT", 44.0, Color::WHITE);
     }
-    body.child()
-        .build(|ui: Ui<'_>| text(ui, "immediate-mode UI", 12.0, MUTED));
+    text(body.child().ui(), "immediate-mode UI", 12.0, MUTED);
     let mut rows = body
         .child()
         .item(flex::item().width(Sizing::fixed(COLUMN)))
@@ -334,8 +337,7 @@ fn compass(mut body: Flex<'_>, view: &View<'_>) {
 fn sensors(mut body: Flex<'_>, view: &View<'_>) {
     let motion = view.motion;
     if !motion.present {
-        body.child()
-            .build(|ui: Ui<'_>| text(ui, "no IMU on I2C1", 12.0, RED));
+        text(body.child().ui(), "no IMU on I2C1", 12.0, RED);
         return;
     }
     let width = COLUMN - 16.0;
@@ -348,15 +350,20 @@ fn sensors(mut body: Flex<'_>, view: &View<'_>) {
             let mut line = panel
                 .child()
                 .layout(flex::row().gap(6.0).align(Align::Center));
-            line.child().build(|ui: Ui<'_>| bold(ui, name, 12.0, color));
+            bold(line.child().ui(), name, 12.0, color);
             bipolar(&mut line, width - 64.0, value, range, color);
             // what rounds to zero shows as zero, without a sign
             let half = 0.5 / [1.0, 10.0, 100.0][digits.min(2)];
             let value = if value.abs() < half { 0.0 } else { value };
             let value = format!("{value:+.digits$}");
-            line.child()
-                .item(flex::item().width(Sizing::fixed(40.0)))
-                .build(|ui: Ui<'_>| text_right(ui, &value, 12.0, TEXT));
+            text_right(
+                line.child()
+                    .item(flex::item().width(Sizing::fixed(40.0)))
+                    .ui(),
+                &value,
+                12.0,
+                TEXT,
+            );
         }
     };
     let mut column = body
@@ -387,11 +394,9 @@ fn tight_panel(parent: &mut Flex<'_>, title: &str, aside: &str, build: impl FnOn
     );
     {
         let mut head = panel.child().layout(flex::row().align(Align::Center));
-        head.child()
-            .build(|ui: Ui<'_>| bold(ui, title, 10.0, MUTED));
+        bold(head.child().ui(), title, 10.0, MUTED);
         spacer(&mut head);
-        head.child()
-            .build(|ui: Ui<'_>| text_right(ui, aside, 10.0, MUTED));
+        text_right(head.child().ui(), aside, 10.0, MUTED);
     }
     build(&mut panel);
 }
@@ -406,13 +411,12 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
                 .justify(Justify::Center),
         );
         let fps = format!("{}", (view.fps + 0.5) as u32);
-        big.child().build(|ui: Ui<'_>| bold(ui, &fps, 44.0, ORANGE));
+        bold(big.child().ui(), &fps, 44.0, ORANGE);
         let mut unit = big
             .child()
             .layout(flex::column())
             .pad(Sides::new().bottom(8.0));
-        unit.child()
-            .build(|ui: Ui<'_>| text(ui, "frames/s", 12.0, MUTED));
+        text(unit.child().ui(), "frames/s", 12.0, MUTED);
     }
     {
         let mut rows = body

@@ -3,8 +3,7 @@
 use alloc::format;
 use alloc::string::String;
 
-use blit::state::Open;
-use blit::{AnimationOptions, LogicalRect, Sides, Spring};
+use blit::{AnimationOptions, Container, LogicalRect, Sides, Spring};
 use blit_gui::color::Color;
 use blit_gui::rectangle::Rectangle;
 use blit_gui::style::{Border, BorderRadius};
@@ -28,10 +27,10 @@ pub const BLUE: Color = Color::rgb(0x58, 0xA6, 0xFF);
 pub const TRACK: Color = Color::rgb(0x26, 0x2C, 0x36);
 
 /// A node laid out as a flex column or row, open for children.
-pub type Flex<'a> = blit::Ui<'a, Context, Open<flex::Layout<f32>>>;
+pub type Flex<'a> = Container<'a, Context, flex::Layout<f32>>;
 
 /// A node whose children sit at exact rectangles, open for children.
-pub type Canvas<'a> = blit::Ui<'a, Context, Open<rect::Layout>>;
+pub type Canvas<'a> = Container<'a, Context, rect::Layout>;
 
 pub fn sin(x: f32) -> f32 {
     libm::sinf(x)
@@ -116,10 +115,7 @@ pub fn text_centre(mut ui: Ui<'_>, s: &str, size: f32, color: Color) {
 
 /// An empty child taking the room left.
 pub fn spacer(parent: &mut Flex<'_>) {
-    parent
-        .child()
-        .item(flex::item().grow())
-        .build(|_: Ui<'_>| {});
+    parent.child().item(flex::item().grow()).ui();
 }
 
 /// An empty child of a fixed size.
@@ -131,7 +127,7 @@ pub fn gap(parent: &mut Flex<'_>, width: f32, height: f32) {
                 .width(Sizing::fixed(width))
                 .height(Sizing::fixed(height)),
         )
-        .build(|_: Ui<'_>| {});
+        .ui();
 }
 
 /// A rectangle of a fixed size.
@@ -143,9 +139,7 @@ pub fn block(parent: &mut Flex<'_>, width: f32, height: f32, rectangle: Rectangl
                 .width(Sizing::fixed(width))
                 .height(Sizing::fixed(height)),
         )
-        .build(|mut ui: Ui<'_>| {
-            ui.insert(rectangle);
-        });
+        .insert(rectangle);
 }
 
 /// A child of a `rect` layout at `x`, `y`, `width` x `height`.
@@ -160,9 +154,7 @@ pub fn place(
     parent
         .child()
         .item(LogicalRect::new(x, y, width, height))
-        .build(|mut ui: Ui<'_>| {
-            ui.insert(rectangle);
-        });
+        .insert(rectangle);
 }
 
 /// A panel: a rounded frame around a column, a title on top.
@@ -177,19 +169,16 @@ pub fn panel(parent: &mut Flex<'_>, title: &str, build: impl FnOnce(&mut Flex<'_
             .border(Border::solid(1.0, EDGE))
             .radius(BorderRadius::all(10.0)),
     );
-    panel
-        .child()
-        .build(|ui: Ui<'_>| bold(ui, title, 12.0, MUTED));
+    bold(panel.child().ui(), title, 12.0, MUTED);
     build(&mut panel);
 }
 
 /// A label on the left, a value on the right.
 pub fn row(parent: &mut Flex<'_>, label: &str, value: &str) {
     let mut row = parent.child().layout(flex::row().align(Align::Center));
-    row.child().build(|ui: Ui<'_>| text(ui, label, 12.0, MUTED));
+    text(row.child().ui(), label, 12.0, MUTED);
     spacer(&mut row);
-    row.child()
-        .build(|ui: Ui<'_>| text_right(ui, value, 12.0, TEXT));
+    text_right(row.child().ui(), value, 12.0, TEXT);
 }
 
 /// A bar `width` wide filled to `fraction`.
@@ -232,24 +221,24 @@ pub fn dots(parent: &mut Flex<'_>, count: usize, current: usize, height: f32) {
                 .justify(Justify::Center),
         );
     for i in 0..count {
-        let mut dot = footer.child();
         let active = i == current;
-        let width = dot.animate(
+        // the footer's animations, one per dot in call order
+        let width = footer.animate(
             if active { 22.0 } else { 6.0 },
             Spring::new(0.35, 0.25),
             AnimationOptions::new(),
         );
-        dot.item(
-            flex::item()
-                .width(Sizing::fixed(width))
-                .height(Sizing::fixed(6.0)),
-        )
-        .build(|mut ui: Ui<'_>| {
-            ui.insert(
+        footer
+            .child()
+            .item(
+                flex::item()
+                    .width(Sizing::fixed(width))
+                    .height(Sizing::fixed(6.0)),
+            )
+            .insert(
                 Rectangle::new()
                     .background(if active { ORANGE } else { EDGE })
                     .radius(BorderRadius::all(3.0)),
             );
-        });
     }
 }

@@ -77,18 +77,12 @@ fn header(root: &mut Flex<'_>, view: &View<'_>) {
         .item(flex::item().height(Sizing::fixed(30.0)))
         .layout(flex::row().gap(8.0).align(Align::Center))
         .pad(Sides::new().left(10.0).right(10.0));
-    header
-        .child()
-        .build(|ui: Ui<'_>| bold(ui, "BLIT", 18.0, ORANGE));
+    bold(header.child().ui(), "BLIT", 18.0, ORANGE);
     let name = PAGES[view.page % PAGES.len()];
-    header
-        .child()
-        .build(|ui: Ui<'_>| bold(ui, name, 14.0, TEXT));
+    bold(header.child().ui(), name, 14.0, TEXT);
     spacer(&mut header);
     let fps = format!("{} fps", (view.fps + 0.5) as u32);
-    header
-        .child()
-        .build(|ui: Ui<'_>| mono(ui, &fps, 12.0, MUTED));
+    mono(header.child().ui(), &fps, 12.0, MUTED);
 }
 
 fn hello(mut body: Flex<'_>, view: &View<'_>) {
@@ -108,15 +102,10 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
                 .background(LinearGradient::new(&STOPS).angle(45.0))
                 .radius(BorderRadius::all(12.0)),
         );
-        hero.child()
-            .build(|ui: Ui<'_>| bold(ui, "BLIT", 44.0, Color::WHITE));
+        bold(hero.child().ui(), "BLIT", 44.0, Color::WHITE);
         let mut words = hero.child().layout(flex::column());
-        words
-            .child()
-            .build(|ui: Ui<'_>| text(ui, "immediate-", 12.0, Color::WHITE));
-        words
-            .child()
-            .build(|ui: Ui<'_>| text(ui, "mode UI", 12.0, Color::WHITE));
+        text(words.child().ui(), "immediate-", 12.0, Color::WHITE);
+        text(words.child().ui(), "mode UI", 12.0, Color::WHITE);
     }
     panel(&mut body, "THIS BOARD", |panel| {
         row(panel, "CPU", "ESP32-C6, RISC-V 160 MHz");
@@ -175,12 +164,10 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
             }
             gap(&mut line, 4.0, 1.0);
             let progress = libm::fmodf(t / 4.0, 1.0);
-            line.child()
-                .build(|ui: Ui<'_>| text(ui, "Assets", 12.0, TEXT));
+            text(line.child().ui(), "Assets", 12.0, TEXT);
             bar(&mut line, 64.0, 8.0, progress, BLUE);
             let percent = format!("{} %", (progress * 100.0) as u32);
-            line.child()
-                .build(|ui: Ui<'_>| mono(ui, &percent, 12.0, MUTED));
+            mono(line.child().ui(), &percent, 12.0, MUTED);
         }
         let ball = 18.0;
         // whole pixels: an edge between two pixels redraws both every frame
@@ -288,11 +275,9 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
                 .radius(BorderRadius::all(6.0)),
         );
         let hex = format!("#{r:02X}{g:02X}{b:02X}");
-        panel.child().build(|ui: Ui<'_>| mono(ui, &hex, 12.0, TEXT));
+        mono(panel.child().ui(), &hex, 12.0, TEXT);
         let hue = format!("hue {}", view.hue as u32 % 360);
-        panel
-            .child()
-            .build(|ui: Ui<'_>| text(ui, &hue, 10.0, MUTED));
+        text(panel.child().ui(), &hue, 10.0, MUTED);
         for (value, color) in [(r, RED), (g, GREEN), (b, BLUE)] {
             bar(panel, width, 5.0, f32::from(value) / 255.0, color);
         }
@@ -311,9 +296,8 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
                 .item(flex::item().width(Sizing::fixed(80.0)))
                 .layout(flex::column().align(Align::Center));
             let fps = format!("{}", (view.fps + 0.5) as u32);
-            big.child().build(|ui: Ui<'_>| bold(ui, &fps, 44.0, ORANGE));
-            big.child()
-                .build(|ui: Ui<'_>| text(ui, "frames/s", 12.0, MUTED));
+            bold(big.child().ui(), &fps, 44.0, ORANGE);
+            text(big.child().ui(), "frames/s", 12.0, MUTED);
         }
         let mut column = line
             .child()

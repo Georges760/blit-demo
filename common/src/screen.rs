@@ -8,7 +8,7 @@ use core::ops::Range;
 use core::time::Duration;
 
 use blit::input::Input;
-use blit::{FrameInfo, PhysicalRect, Size, Tree, Widget};
+use blit::{FrameInfo, PhysicalRect, Size, Tree};
 use blit_cpu::{Pixel, PixelBuffer, PremultipliedRgbaColor, Renderer, RendererConfig};
 use blit_gui::text::FontId;
 use embassy_time::Instant;
@@ -172,8 +172,8 @@ impl<P: Panel> Screen<P> {
         &self.panel
     }
 
-    /// Draws the frame `widget` builds, and sends what changed to the panel.
-    pub async fn draw<W: Widget<Context>>(&mut self, widget: W) -> FrameStats {
+    /// Draws the frame `build` builds, and sends what changed to the panel.
+    pub async fn draw(&mut self, build: impl FnOnce(Ui<'_>)) -> FrameStats {
         let start = Instant::now();
         let frame = self.renderer.buffer();
         let size = Size::new(frame.width as f32, frame.height as f32);
@@ -184,7 +184,7 @@ impl<P: Panel> Screen<P> {
             FrameInfo::new(size),
             time,
             Input::None,
-            widget,
+            build,
         );
         self.tree.layout(&mut self.renderer);
         self.tree.paint(

@@ -6,8 +6,7 @@ use std::future::Future;
 use std::pin::pin;
 use std::task::{Context, Poll, Waker};
 
-use blit::Widget;
-use blit_demo_common::screen::{self, Panel, Rgb565, Screen};
+use blit_demo_common::screen::{Panel, Rgb565, Screen, Ui};
 
 /// A panel keeping its memory: RGB565, the window being written and where in it.
 struct Capture {
@@ -51,8 +50,8 @@ fn block_on<F: Future>(future: F) -> F::Output {
     }
 }
 
-/// The page `widget` builds on a `width` x `height` screen, RGBA.
-pub fn shoot<W: Widget<screen::Context>>(width: usize, height: usize, widget: W) -> Vec<u8> {
+/// The page `build` builds on a `width` x `height` screen, RGBA.
+pub fn shoot(width: usize, height: usize, build: impl FnOnce(Ui<'_>)) -> Vec<u8> {
     let frame: &'static mut [Rgb565] =
         Box::leak(vec![Rgb565::BLACK; width * height].into_boxed_slice());
     let staging: &'static mut [u8] = Box::leak(vec![0u8; 8 * 1024].into_boxed_slice());
@@ -64,7 +63,7 @@ pub fn shoot<W: Widget<screen::Context>>(width: usize, height: usize, widget: W)
         high: None,
     };
     let mut screen = Screen::new(capture, frame, width, height, staging, 16 * 1024);
-    block_on(screen.draw(widget));
+    block_on(screen.draw(build));
     let memory = &screen.panel().memory;
     let mut rgba = Vec::with_capacity(width * height * 4);
     for &value in memory {
