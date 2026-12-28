@@ -3,7 +3,7 @@
 use alloc::format;
 use alloc::string::String;
 
-use blit::{AnimationOptions, Container, LogicalRect, Sides, Spring};
+use blit::{Container, LogicalRect, Sides, Spring};
 use blit_gui::color::Color;
 use blit_gui::rectangle::Rectangle;
 use blit_gui::style::{Border, BorderRadius};
@@ -124,8 +124,8 @@ pub fn gap(parent: &mut Flex<'_>, width: f32, height: f32) {
         .child()
         .item(
             flex::item()
-                .width(Sizing::fixed(width))
-                .height(Sizing::fixed(height)),
+                .width(Sizing::Fixed(width))
+                .height(Sizing::Fixed(height)),
         )
         .ui();
 }
@@ -136,8 +136,8 @@ pub fn block(parent: &mut Flex<'_>, width: f32, height: f32, rectangle: Rectangl
         .child()
         .item(
             flex::item()
-                .width(Sizing::fixed(width))
-                .height(Sizing::fixed(height)),
+                .width(Sizing::Fixed(width))
+                .height(Sizing::Fixed(height)),
         )
         .insert(rectangle);
 }
@@ -166,7 +166,7 @@ pub fn panel(parent: &mut Flex<'_>, title: &str, build: impl FnOnce(&mut Flex<'_
     panel.insert(
         Rectangle::new()
             .background(PANEL)
-            .border(Border::solid(1.0, EDGE))
+            .border(Border::new(1.0, EDGE))
             .radius(BorderRadius::all(10.0)),
     );
     bold(panel.child().ui(), title, 12.0, MUTED);
@@ -188,8 +188,8 @@ pub fn bar(parent: &mut Flex<'_>, width: f32, height: f32, fraction: f32, color:
         .child()
         .item(
             flex::item()
-                .width(Sizing::fixed(width))
-                .height(Sizing::fixed(height)),
+                .width(Sizing::Fixed(width))
+                .height(Sizing::Fixed(height)),
         )
         .layout(flex::row());
     track.insert(
@@ -213,7 +213,7 @@ pub fn bar(parent: &mut Flex<'_>, width: f32, height: f32, fraction: f32, color:
 pub fn dots(parent: &mut Flex<'_>, count: usize, current: usize, height: f32) {
     let mut footer = parent
         .child()
-        .item(flex::item().height(Sizing::fixed(height)))
+        .item(flex::item().height(Sizing::Fixed(height)))
         .layout(
             flex::row()
                 .gap(6.0)
@@ -223,17 +223,15 @@ pub fn dots(parent: &mut Flex<'_>, count: usize, current: usize, height: f32) {
     for i in 0..count {
         let active = i == current;
         // the footer's animations, one per dot in call order
-        let width = footer.animate(
-            if active { 22.0 } else { 6.0 },
-            Spring::new(0.35, 0.25),
-            AnimationOptions::new(),
-        );
+        let width = footer
+            .animate(if active { 22.0 } else { 6.0 }, Spring::new(0.35, 0.25))
+            .value();
         footer
             .child()
             .item(
                 flex::item()
-                    .width(Sizing::fixed(width))
-                    .height(Sizing::fixed(6.0)),
+                    .width(Sizing::Fixed(width))
+                    .height(Sizing::Fixed(6.0)),
             )
             .insert(
                 Rectangle::new()

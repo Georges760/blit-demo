@@ -74,7 +74,7 @@ pub fn page(ui: Ui<'_>, view: &View<'_>) {
 fn header(root: &mut Flex<'_>, view: &View<'_>) {
     let mut header = root
         .child()
-        .item(flex::item().height(Sizing::fixed(30.0)))
+        .item(flex::item().height(Sizing::Fixed(30.0)))
         .layout(flex::row().gap(8.0).align(Align::Center))
         .pad(Sides::new().left(10.0).right(10.0));
     bold(header.child().ui(), "BLIT", 18.0, ORANGE);
@@ -90,7 +90,7 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
     {
         let mut hero = body
             .child()
-            .item(flex::item().height(Sizing::fixed(56.0)))
+            .item(flex::item().height(Sizing::Fixed(56.0)))
             .layout(
                 flex::row()
                     .gap(10.0)
@@ -174,7 +174,7 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
         let x = libm::roundf((INNER - ball) * libm::fabsf(sin(t * 1.7)));
         let mut lane = panel
             .child()
-            .item(flex::item().height(Sizing::fixed(ball)))
+            .item(flex::item().height(Sizing::Fixed(ball)))
             .layout(flex::row().align(Align::Center));
         lane.insert(
             Rectangle::new()
@@ -216,8 +216,8 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
             .child()
             .item(
                 flex::item()
-                    .width(Sizing::fixed(SIZE))
-                    .height(Sizing::fixed(SIZE)),
+                    .width(Sizing::Fixed(SIZE))
+                    .height(Sizing::Fixed(SIZE)),
             )
             .layout(rect::new());
         // a sweep from red, pointing right, clockwise
@@ -255,7 +255,7 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
             POINTER,
             Rectangle::new()
                 .background(Color::WHITE)
-                .border(Border::solid(2.0, BACKGROUND))
+                .border(Border::new(2.0, BACKGROUND))
                 .radius(BorderRadius::all(POINTER / 2.0)),
         );
     }
@@ -271,7 +271,7 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
             28.0,
             Rectangle::new()
                 .background(Color::rgb(r, g, b))
-                .border(Border::solid(1.0, EDGE))
+                .border(Border::new(1.0, EDGE))
                 .radius(BorderRadius::all(6.0)),
         );
         let hex = format!("#{r:02X}{g:02X}{b:02X}");
@@ -293,7 +293,7 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
         {
             let mut big = line
                 .child()
-                .item(flex::item().width(Sizing::fixed(80.0)))
+                .item(flex::item().width(Sizing::Fixed(80.0)))
                 .layout(flex::column().align(Align::Center));
             let fps = format!("{}", (view.fps + 0.5) as u32);
             bold(big.child().ui(), &fps, 44.0, ORANGE);
@@ -322,7 +322,7 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
     panel(&mut body, "FRAME TIMES", |panel| {
         let mut chart = panel
             .child()
-            .item(flex::item().height(Sizing::fixed(36.0)))
+            .item(flex::item().height(Sizing::Fixed(36.0)))
             .layout(
                 flex::row()
                     .gap(1.0)

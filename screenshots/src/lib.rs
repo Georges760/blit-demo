@@ -51,7 +51,7 @@ fn block_on<F: Future>(future: F) -> F::Output {
 }
 
 /// The page `build` builds on a `width` x `height` screen, RGBA.
-pub fn shoot(width: usize, height: usize, build: impl FnOnce(Ui<'_>)) -> Vec<u8> {
+pub fn shoot(width: usize, height: usize, build: impl FnMut(Ui<'_>)) -> Vec<u8> {
     let frame: &'static mut [Rgb565] =
         Box::leak(vec![Rgb565::BLACK; width * height].into_boxed_slice());
     let staging: &'static mut [u8] = Box::leak(vec![0u8; 8 * 1024].into_boxed_slice());

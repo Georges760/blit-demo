@@ -305,7 +305,7 @@ fn button(ui: Ui<'_>, label: &str, on: bool) -> press::Response {
             } else {
                 BACKGROUND
             })
-            .border(Border::solid(1.5, ACCENT))
+            .border(Border::new(1.5, ACCENT))
             .radius(BorderRadius::all(5.0)),
     );
     text(b.child().ui(), label, 13.0, TEXT);
@@ -417,8 +417,8 @@ impl Application for App {
                 .child()
                 .item(
                     flex::item()
-                        .width(Sizing::fixed(VIEW as f32))
-                        .height(Sizing::fixed(VIEW as f32)),
+                        .width(Sizing::Fixed(VIEW as f32))
+                        .height(Sizing::Fixed(VIEW as f32)),
                 )
                 .ui();
             let area = board.area();
@@ -442,7 +442,7 @@ impl Application for App {
         {
             let mut side = root
                 .child()
-                .item(flex::item().width(Sizing::fixed(SIDE)).grow())
+                .item(flex::item().width(Sizing::Fixed(SIDE)).grow())
                 .layout(flex::column().gap(8.0))
                 .pad(12.0);
             side.insert(

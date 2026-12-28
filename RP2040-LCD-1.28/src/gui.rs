@@ -116,7 +116,7 @@ fn dial(canvas: &mut Canvas<'_>, size: f32) {
         size,
         Rectangle::new()
             .background(PANEL)
-            .border(Border::solid(1.0, EDGE))
+            .border(Border::new(1.0, EDGE))
             .radius(BorderRadius::all(size / 2.0)),
     );
 }
@@ -129,8 +129,8 @@ fn bipolar(parent: &mut Flex<'_>, width: f32, value: f32, range: f32, color: Col
         .child()
         .item(
             flex::item()
-                .width(Sizing::fixed(width))
-                .height(Sizing::fixed(6.0)),
+                .width(Sizing::Fixed(width))
+                .height(Sizing::Fixed(6.0)),
         )
         .layout(flex::row());
     track.insert(
@@ -192,8 +192,8 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
             .child()
             .item(
                 flex::item()
-                    .width(Sizing::fixed(150.0))
-                    .height(Sizing::fixed(58.0)),
+                    .width(Sizing::Fixed(150.0))
+                    .height(Sizing::Fixed(58.0)),
             )
             .layout(flex::column().align(Align::Center).justify(Justify::Center));
         hero.insert(
@@ -206,7 +206,7 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
     text(body.child().ui(), "immediate-mode UI", 12.0, MUTED);
     let mut rows = body
         .child()
-        .item(flex::item().width(Sizing::fixed(COLUMN)))
+        .item(flex::item().width(Sizing::Fixed(COLUMN)))
         .layout(flex::column().gap(1.0).align(Align::Stretch));
     row(&mut rows, "CPU", "Cortex-M0+ 125 MHz");
     let heap = format!("{} / {} kB", view.heap.0 / 1024, view.heap.1 / 1024);
@@ -225,8 +225,8 @@ fn level(mut body: Flex<'_>, view: &View<'_>) {
         .child()
         .item(
             flex::item()
-                .width(Sizing::fixed(DIAL))
-                .height(Sizing::fixed(DIAL)),
+                .width(Sizing::Fixed(DIAL))
+                .height(Sizing::Fixed(DIAL)),
         )
         .layout(rect::new());
     dial(&mut canvas, DIAL);
@@ -240,7 +240,7 @@ fn level(mut body: Flex<'_>, view: &View<'_>) {
         TARGET,
         TARGET,
         Rectangle::new()
-            .border(Border::solid(2.0, MUTED))
+            .border(Border::new(2.0, MUTED))
             .radius(BorderRadius::all(TARGET / 2.0)),
     );
     if !motion.present {
@@ -279,8 +279,8 @@ fn compass(mut body: Flex<'_>, view: &View<'_>) {
         .child()
         .item(
             flex::item()
-                .width(Sizing::fixed(DIAL))
-                .height(Sizing::fixed(DIAL)),
+                .width(Sizing::Fixed(DIAL))
+                .height(Sizing::Fixed(DIAL)),
         )
         .layout(rect::new());
     dial(&mut canvas, DIAL);
@@ -358,7 +358,7 @@ fn sensors(mut body: Flex<'_>, view: &View<'_>) {
             let value = format!("{value:+.digits$}");
             text_right(
                 line.child()
-                    .item(flex::item().width(Sizing::fixed(40.0)))
+                    .item(flex::item().width(Sizing::Fixed(40.0)))
                     .ui(),
                 &value,
                 12.0,
@@ -368,7 +368,7 @@ fn sensors(mut body: Flex<'_>, view: &View<'_>) {
     };
     let mut column = body
         .child()
-        .item(flex::item().width(Sizing::fixed(COLUMN)))
+        .item(flex::item().width(Sizing::Fixed(COLUMN)))
         .layout(flex::column().gap(4.0).align(Align::Stretch));
     let temperature = format!("{:.1} °C", motion.temperature);
     tight_panel(&mut column, "ACCELERATION, g", "", |panel| {
@@ -389,7 +389,7 @@ fn tight_panel(parent: &mut Flex<'_>, title: &str, aside: &str, build: impl FnOn
     panel.insert(
         Rectangle::new()
             .background(PANEL)
-            .border(Border::solid(1.0, EDGE))
+            .border(Border::new(1.0, EDGE))
             .radius(BorderRadius::all(10.0)),
     );
     {
@@ -421,7 +421,7 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
     {
         let mut rows = body
             .child()
-            .item(flex::item().width(Sizing::fixed(COLUMN)))
+            .item(flex::item().width(Sizing::Fixed(COLUMN)))
             .layout(flex::column().gap(1.0).align(Align::Stretch));
         row(&mut rows, "Render", &ms(stats.render_us));
         row(&mut rows, "Send", &ms(stats.send_us));
@@ -431,7 +431,7 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
     }
     let mut chart = body
         .child()
-        .item(flex::item().height(Sizing::fixed(32.0)))
+        .item(flex::item().height(Sizing::Fixed(32.0)))
         .layout(flex::row().gap(1.0).align(Align::End));
     // 40 ms at the top; green at 60 frames a second or more
     for &us in view.history {

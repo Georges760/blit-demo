@@ -64,7 +64,7 @@ pub fn page(ui: Ui<'_>, view: &View<'_>) {
 fn header(root: &mut Flex<'_>, view: &View<'_>) {
     let mut header = root
         .child()
-        .item(flex::item().height(Sizing::fixed(34.0)))
+        .item(flex::item().height(Sizing::Fixed(34.0)))
         .layout(flex::row().gap(6.0).align(Align::Center))
         .pad(Sides::new().left(8.0).right(8.0));
     bold(header.child().ui(), "BLIT", 18.0, ORANGE);
@@ -80,7 +80,7 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
     {
         let mut hero = body
             .child()
-            .item(flex::item().height(Sizing::fixed(104.0)))
+            .item(flex::item().height(Sizing::Fixed(104.0)))
             .layout(
                 flex::column()
                     .gap(2.0)
@@ -96,7 +96,7 @@ fn hello(mut body: Flex<'_>, view: &View<'_>) {
         text(hero.child().ui(), "immediate-mode UI", 12.0, Color::WHITE);
     }
     body.child()
-        .item(flex::item().height(Sizing::fixed(2.0)))
+        .item(flex::item().height(Sizing::Fixed(2.0)))
         .ui();
     panel(&mut body, "THIS BOARD", |panel| {
         row(panel, "Chip", "ESP32-C6");
@@ -159,7 +159,7 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
             );
         }
         line.child()
-            .item(flex::item().width(Sizing::fixed(4.0)))
+            .item(flex::item().width(Sizing::Fixed(4.0)))
             .ui();
         let mut right = line
             .child()
@@ -182,14 +182,14 @@ fn motion(mut body: Flex<'_>, view: &View<'_>) {
         let x = libm::roundf((track - ball) * libm::fabsf(sin(t * 1.7)));
         let mut lane = panel
             .child()
-            .item(flex::item().height(Sizing::fixed(ball)))
+            .item(flex::item().height(Sizing::Fixed(ball)))
             .layout(flex::row().align(Align::Center));
         lane.insert(
             Rectangle::new()
                 .background(TRACK)
                 .radius(BorderRadius::all(ball / 2.0)),
         );
-        lane.child().item(flex::item().width(Sizing::fixed(x))).ui();
+        lane.child().item(flex::item().width(Sizing::Fixed(x))).ui();
         block(
             &mut lane,
             ball,
@@ -222,8 +222,8 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
             .child()
             .item(
                 flex::item()
-                    .width(Sizing::fixed(SIZE))
-                    .height(Sizing::fixed(SIZE)),
+                    .width(Sizing::Fixed(SIZE))
+                    .height(Sizing::Fixed(SIZE)),
             )
             .layout(rect::new());
         // a sweep from red, pointing right, clockwise
@@ -261,7 +261,7 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
             POINTER,
             Rectangle::new()
                 .background(Color::WHITE)
-                .border(Border::solid(2.0, BACKGROUND))
+                .border(Border::new(2.0, BACKGROUND))
                 .radius(BorderRadius::all(POINTER / 2.0)),
         );
     }
@@ -275,7 +275,7 @@ fn colour(mut body: Flex<'_>, view: &View<'_>) {
             40.0,
             Rectangle::new()
                 .background(Color::rgb(r, g, b))
-                .border(Border::solid(1.0, EDGE))
+                .border(Border::new(1.0, EDGE))
                 .radius(BorderRadius::all(8.0)),
         );
         let mut right = line
@@ -329,7 +329,7 @@ fn frames(mut body: Flex<'_>, view: &View<'_>) {
     panel(&mut body, "FRAME TIMES", |panel| {
         let mut chart = panel
             .child()
-            .item(flex::item().height(Sizing::fixed(40.0)))
+            .item(flex::item().height(Sizing::Fixed(40.0)))
             .layout(flex::row().gap(1.0).align(Align::End));
         // 40 ms at the top; green at 60 frames a second or more
         for &us in view.history {

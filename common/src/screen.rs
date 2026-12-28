@@ -8,7 +8,7 @@ use core::ops::Range;
 use core::time::Duration;
 
 use blit::input::Input;
-use blit::{FrameInfo, PhysicalRect, Size, Tree};
+use blit::{PhysicalRect, Size, Tree};
 use blit_cpu::{Pixel, PixelBuffer, PremultipliedRgbaColor, Renderer, RendererConfig};
 use blit_gui::text::FontId;
 use embassy_time::Instant;
@@ -161,7 +161,7 @@ impl<P: Panel> Screen<P> {
         Self {
             panel,
             renderer,
-            tree: Tree::default(),
+            tree: Tree::new(Size::new(width as f32, height as f32)),
             staging,
             damage: Vec::new(),
             frames: 0,
@@ -172,20 +172,14 @@ impl<P: Panel> Screen<P> {
         &self.panel
     }
 
-    /// Draws the frame `build` builds, and sends what changed to the panel.
-    pub async fn draw(&mut self, build: impl FnOnce(Ui<'_>)) -> FrameStats {
+    /// Draws the frame `build` builds (it may be called again when a widget discards the frame), and
+    /// sends what changed to the panel.
+    pub async fn draw(&mut self, build: impl FnMut(Ui<'_>)) -> FrameStats {
         let start = Instant::now();
-        let frame = self.renderer.buffer();
-        let size = Size::new(frame.width as f32, frame.height as f32);
         self.renderer.reset_frame();
         let time = Duration::from_micros(start.as_micros());
-        self.tree.build(
-            &mut self.renderer,
-            FrameInfo::new(size),
-            time,
-            Input::None,
-            build,
-        );
+        self.tree
+            .build(&mut self.renderer, time, Input::None, build);
         self.tree.layout(&mut self.renderer);
         self.tree.paint(
             &mut self.renderer,
