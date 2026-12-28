@@ -1,0 +1,43 @@
+[package]
+name = "c6-waterfall"
+description = "The 2.4 GHz band seen by an ESP32-C6's own radio, receive only: its spectrum and waterfall drawn with BLIT"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
+publish = false
+
+[dependencies]
+critical-section = "1.2"
+defmt = "1.0"
+# a probe gone does not stop the firmware
+defmt-rtt = { version = "1.3.1", features = ["disable-blocking-mode"] }
+embassy-executor = { version = "0.10.0", features = ["defmt"] }
+esp-alloc = { version = "0.12.0", features = ["defmt", "esp32c6"] }
+esp-backtrace = { version = "0.21.0", features = ["defmt", "esp32c6", "panic-handler"] }
+esp-bootloader-esp-idf = { version = "0.7.0", features = ["defmt", "esp32c6"] }
+esp-hal = { version = "1.3.0", features = ["defmt", "esp32c6", "unstable"] }
+# the radio's analog part: its power, clocks and calibration
+esp-phy = { version = "0.4.0", features = ["defmt", "esp32c6"] }
+esp-rtos = { version = "0.5.0", features = ["defmt", "embassy", "esp32c6"] }
+# the FFT
+sdr-core = { git = "https://github.com/offlabelsilicon/esp32-sdr-rs", rev = "3717bdc34695d668563a2499db22cabe553c2d21" }
+static_cell = "2.1.1"
+
+# the user interface: BLIT built without std (`blit-ui` is the crate `blit`), from upstream
+# `master` until its next release, with what the demos share
+blit-demo-common = { path = "../common" }
+blit-ui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-cpu = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
+blit-gui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-widget = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+incremental = false
+lto = "fat"
+opt-level = 3

@@ -54,6 +54,8 @@ dependencies = [
  "blit-ui",
  "blit-widget",
  "embassy-time",
+ "embedded-hal 1.0.0",
+ "embedded-hal-async",
  "fontdue",
  "libm",
 ]

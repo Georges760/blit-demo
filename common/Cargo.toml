@@ -16,6 +16,8 @@ blit-gui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
 blit-cpu = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
 blit-widget = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
 embassy-time = "0.5.1"
+embedded-hal = "1.0"
+embedded-hal-async = "1.0"
 libm = "0.2"
 
 [build-dependencies]

@@ -1,12 +1,14 @@
-//! The board's 1.3" LCD: an ST7789V2 driving 240 x 240 of its 240 x 320 pixels (rows 0 to 239), on
-//! SPI2 write-only (SCLK GPIO7, MOSI GPIO6, CS GPIO14), its data/command line on GPIO15, its reset
-//! on GPIO21. Pixels are RGB565, high byte first; the panel wants its colours inverted.
+//! The ESP32-C6-LCD-1.3's LCD: an ST7789V2 driving 240 x 240 of its 240 x 320 pixels (rows 0 to
+//! 239), on a write-only SPI with a data/command line and a reset. Pixels are RGB565, high byte
+//! first; the panel wants its colours inverted.
 
-use blit_demo_common::screen::Panel;
+use core::convert::Infallible;
+
 use embassy_time::Timer;
-use esp_hal::Async;
-use esp_hal::gpio::Output;
-use esp_hal::spi::master::SpiDma;
+use embedded_hal::digital::OutputPin;
+use embedded_hal_async::spi::SpiBus;
+
+use crate::screen::Panel;
 
 pub const WIDTH: usize = 240;
 pub const HEIGHT: usize = 240;
@@ -54,29 +56,34 @@ const SETUP: &[(u8, &[u8])] = &[
     (INVON, &[]),
 ];
 
-pub struct Display {
-    spi: SpiDma<'static, Async>,
-    dc: Output<'static>,
+/// The panel on `S`, its chip select included, `D` the data/command line and `R` the reset.
+pub struct Display<S: SpiBus, D, R> {
+    spi: S,
+    dc: D,
     /// Held high for the panel's life.
-    _reset: Output<'static>,
+    _reset: R,
+    /// Told the writes that failed.
+    failed: fn(S::Error),
 }
 
-impl Display {
+impl<S, D, R> Display<S, D, R>
+where
+    S: SpiBus,
+    D: OutputPin<Error = Infallible>,
+    R: OutputPin<Error = Infallible>,
+{
     /// Resets the controller, wakes it and sets it up, then turns it on (the memory still holds
-    /// what it held, shown once the backlight is on).
-    pub async fn new(
-        spi: SpiDma<'static, Async>,
-        dc: Output<'static>,
-        mut reset: Output<'static>,
-    ) -> Self {
-        reset.set_low();
+    /// what it held, shown once the backlight is on). `failed` is told the writes that fail.
+    pub async fn new(spi: S, dc: D, mut reset: R, failed: fn(S::Error)) -> Self {
+        let Ok(()) = reset.set_low();
         Timer::after_millis(50).await;
-        reset.set_high();
+        let Ok(()) = reset.set_high();
         Timer::after_millis(50).await;
         let mut display = Self {
             spi,
             dc,
             _reset: reset,
+            failed,
         };
         display.command(SLPOUT, &[]).await;
         Timer::after_millis(120).await;
@@ -94,23 +101,28 @@ impl Display {
         // on the stack, where the DMA reads (constants may sit in flash, where it does not)
         let mut bytes = [0u8; 16];
         bytes[0] = command;
-        self.dc.set_low();
+        let Ok(()) = self.dc.set_low();
         self.write(&bytes[..1]).await;
         if !parameters.is_empty() {
             bytes[..parameters.len()].copy_from_slice(parameters);
-            self.dc.set_high();
+            let Ok(()) = self.dc.set_high();
             self.write(&bytes[..parameters.len()]).await;
         }
     }
 
     async fn write(&mut self, bytes: &[u8]) {
-        if let Err(e) = self.spi.write_async(bytes).await {
-            defmt::warn!("display: SPI {}", e);
+        if let Err(e) = self.spi.write(bytes).await {
+            (self.failed)(e);
         }
     }
 }
 
-impl Panel for Display {
+impl<S, D, R> Panel for Display<S, D, R>
+where
+    S: SpiBus,
+    D: OutputPin<Error = Infallible>,
+    R: OutputPin<Error = Infallible>,
+{
     async fn window(&mut self, x: usize, y: usize, width: usize, height: usize) {
         let x1 = (x + width - 1) as u16;
         let y1 = (y + height - 1) as u16;
@@ -121,10 +133,10 @@ impl Panel for Display {
         let [c, d] = y1.to_be_bytes();
         self.command(RASET, &[a, b, c, d]).await;
         self.command(RAMWR, &[]).await;
-        self.dc.set_high();
+        let Ok(()) = self.dc.set_high();
     }
 
-    /// The bytes must lie in internal RAM, which the DMA reads in place.
+    /// The bytes must lie where the bus's DMA reads them in place.
     async fn pixels(&mut self, bytes: &[u8]) {
         self.write(bytes).await;
     }

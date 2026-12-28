@@ -8,7 +8,6 @@
 
 extern crate alloc;
 
-mod display;
 mod gui;
 
 use core::sync::atomic::{AtomicU32, Ordering};
@@ -28,8 +27,8 @@ use esp_hal::timer::timg::TimerGroup;
 use esp_hal_smartled::{RmtSmartLeds, WS2812_TIMING, buffer_size, color_order};
 use smart_leds_trait::{RGB8, SmartLedsWriteAsync};
 
-use crate::display::{Display, HEIGHT, WIDTH};
 use crate::gui::{HISTORY, PAGES, View};
+use blit_demo_common::lcd_1_3::{self as display, Display, HEIGHT, WIDTH};
 use blit_demo_common::screen::{FrameStats, Rgb565, Screen, Ui};
 use static_cell::ConstStaticCell;
 
@@ -105,7 +104,7 @@ async fn main(spawner: Spawner) -> ! {
     .with_dma(peripherals.DMA_CH0)
     .with_buffers(rx, tx)
     .into_async();
-    let display = Display::new(spi, dc, reset).await;
+    let display = Display::new(spi, dc, reset, |e| defmt::warn!("display: SPI {}", e)).await;
     let mut screen = Screen::new(
         display,
         FRAME_BUFFER.take(),
