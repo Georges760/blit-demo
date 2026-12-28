@@ -35,15 +35,15 @@ the frame rates and costs the board logged.
 ## Building and flashing
 
 The devenv of the repository's root brings Rust with the `riscv32imac-unknown-none-elf` target,
-espflash, probe-rs and the DejaVu fonts the build renders the glyphs from (`BLIT_DEMO_FONTS`).
+probe-rs and the DejaVu fonts the build renders the glyphs from (`BLIT_DEMO_FONTS`).
 From this folder:
 
 ```sh
 devenv shell -- cargo run --release
 ```
 
-`cargo run` flashes through the board's USB Serial/JTAG with espflash and shows the defmt log,
-a line every 64 frames with the frame rate and costs.
+`cargo run` flashes through the board's USB Serial/JTAG with probe-rs and shows the defmt log,
+a line every 2 seconds with the frame rate and costs.
 
 ## Performance
 

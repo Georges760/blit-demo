@@ -25,8 +25,7 @@ the 1.3), and
   colours with inversion on;
 - the **backlight** on GPIO22, the **WS2812** on GPIO8, its colour read from the RMT's pulses (a
   long high a 1), the **BOOT** button on GPIO9, **RESET** (the chip and the panel restart);
-- the **USB** port, whose Serial/JTAG port carries esp-println's defmt frames, decoded with the
-  firmware's table.
+- the firmware's defmt log, read over RTT as a debug probe does, decoded with the firmware's table.
 
 The rears are Waveshare's product photographs (`assets/rear-1.47.png` and `assets/rear-1.3.png`,
 cut out of their `esp32-c6-touch-lcd-1.47-5.jpg` and `esp32-c6-lcd-1.3-4.jpg`, ±1.1 board units

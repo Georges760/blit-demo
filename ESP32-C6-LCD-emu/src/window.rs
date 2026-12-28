@@ -524,7 +524,7 @@ impl Application for App {
             );
             mono(side.child().ui(), &screen, 12.0, TEXT);
             led(side.child().ui(), snap.led);
-            text(side.child().ui(), "USB serial", 14.0, ACCENT);
+            text(side.child().ui(), "Log", 14.0, ACCENT);
             let mut log = side
                 .child()
                 .item(flex::item().grow())

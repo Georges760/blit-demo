@@ -14,7 +14,8 @@ esp-rtos = { version = "0.4.0", features = ["defmt", "embassy", "esp32c6"] }
 esp-bootloader-esp-idf = { version = "0.6.0", features = ["defmt", "esp32c6"] }
 esp-alloc = { version = "0.11.0", features = ["defmt", "esp32c6"] }
 esp-backtrace = { version = "0.20.0", features = ["defmt", "esp32c6", "panic-handler"] }
-esp-println = { version = "0.18.0", features = ["defmt-espflash", "esp32c6"] }
+# the defmt log over RTT, which probe-rs reads; a probe gone does not stop the firmware
+defmt-rtt = { version = "1.3.1", features = ["disable-blocking-mode"] }
 # the RGB LED (a WS2812) through the RMT
 esp-hal-smartled = "0.18.0"
 smart-leds-trait = "0.3"

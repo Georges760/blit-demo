@@ -822,6 +822,7 @@ dependencies = [
  "blit-ui",
  "defmt-decoder",
  "esp32c6-rax",
+ "goblin",
  "png",
 ]
 

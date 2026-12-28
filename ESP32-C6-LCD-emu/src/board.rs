@@ -1,15 +1,14 @@
 //! The boards around their ESP32-C6: Waveshare's ESP32-C6-LCD-1.47 and ESP32-C6-LCD-1.3, the
 //! same but their panel. The ST7789 on SPI2 (reset GPIO21, data/command GPIO15, backlight
 //! GPIO22), the WS2812 on GPIO8 (sent by the RMT), the BOOT button on GPIO9, the SD card's chip
-//! select on GPIO4, and the USB Serial/JTAG port, whose defmt log the board decodes.
+//! select on GPIO4; and the firmware's defmt log, read over RTT.
 
 use std::sync::{Arc, Mutex};
 
-use defmt_decoder::{DecodeError, Table};
-use esp32c6_rax::devices::usb_serial_jtag::{Chunk, Frames};
 use esp32c6_rax::{Config, Esp32c6, Event};
 
 use crate::panel::{self, PanelBus, St7789, Window};
+use crate::rtt::Rtt;
 
 pub const PIN_BACKLIGHT: u32 = 22;
 pub const PIN_LED: usize = 8;
@@ -81,11 +80,9 @@ pub struct Board {
     pub backlight: bool,
     /// The WS2812's colour, RGB.
     pub led: [u8; 3],
-    table: Option<Table>,
-    frames: Frames,
-    /// The log's lines since the last take, and the text line being written.
+    rtt: Option<Rtt>,
+    /// The log's lines since the last take.
     log: Vec<String>,
-    line: Vec<u8>,
 }
 
 impl Board {
@@ -102,23 +99,17 @@ impl Board {
             panel,
             backlight: false,
             led: [0; 3],
-            table: Table::parse(elf).ok().flatten(),
-            frames: Frames::default(),
+            rtt: Rtt::new(elf),
             log: Vec::new(),
-            line: Vec::new(),
         })
     }
 
     /// Runs the board for `duration` ps.
     pub fn run_for(&mut self, duration: u64) -> Option<Event> {
         let event = self.chip.run_for(duration);
-        let (levels, output, transmissions) = {
+        let (levels, transmissions) = {
             let mut p = self.chip.periph();
-            (
-                p.gpio.levels(),
-                p.usb_serial_jtag.take_output(),
-                p.rmt.take_transmissions(),
-            )
+            (p.gpio.levels(), p.rmt.take_transmissions())
         };
         if levels & (1 << panel::PIN_RESET) == 0 {
             self.panel.lock().unwrap().reset();
@@ -129,42 +120,8 @@ impl Board {
                 self.led = [grb[1], grb[0], grb[2]];
             }
         }
-        for chunk in self.frames.feed(&output) {
-            match chunk {
-                Chunk::Text(text) => {
-                    for byte in text {
-                        match byte {
-                            b'\n' => {
-                                let line =
-                                    String::from_utf8_lossy(&self.line).trim_end().to_string();
-                                self.log.push(line);
-                                self.line.clear();
-                            }
-                            _ => self.line.push(byte),
-                        }
-                    }
-                }
-                Chunk::Defmt(frame) => {
-                    let Some(table) = &self.table else {
-                        continue;
-                    };
-                    let mut decoder = table.new_stream_decoder();
-                    decoder.received(&frame);
-                    match decoder.decode() {
-                        Ok(f) => {
-                            let level = f
-                                .level()
-                                .map(|l| l.as_str().to_uppercase())
-                                .unwrap_or_default();
-                            self.log.push(format!("{level:<5} {}", f.display_message()));
-                        }
-                        Err(DecodeError::Malformed) => {
-                            self.log.push("(malformed defmt frame)".into())
-                        }
-                        Err(DecodeError::UnexpectedEof) => {}
-                    }
-                }
-            }
+        if let Some(rtt) = &mut self.rtt {
+            rtt.poll(&self.chip, &mut self.log);
         }
         event
     }
@@ -180,6 +137,9 @@ impl Board {
     /// The RESET button: the chip restarts, the panel with it (its reset line low meanwhile).
     pub fn reset(&mut self) {
         self.chip.reset();
+        if let Some(rtt) = &mut self.rtt {
+            rtt.restart();
+        }
         self.panel.lock().unwrap().reset();
         self.log.push("emu: RESET".into());
     }

@@ -14,6 +14,7 @@ mod gui;
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use defmt::info;
+use defmt_rtt as _;
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Instant, Timer};
 use esp_backtrace as _;
@@ -25,7 +26,6 @@ use esp_hal::spi::master::{Config as SpiConfig, Spi};
 use esp_hal::time::Rate;
 use esp_hal::timer::timg::TimerGroup;
 use esp_hal_smartled::{RmtSmartLeds, WS2812_TIMING, buffer_size, color_order};
-use esp_println as _;
 use smart_leds_trait::{RGB8, SmartLedsWriteAsync};
 
 use crate::display::{Display, HEIGHT, WIDTH};

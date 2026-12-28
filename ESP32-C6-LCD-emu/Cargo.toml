@@ -10,6 +10,8 @@ publish = false
 
 [dependencies]
 esp32c6-rax = { git = "https://github.com/GPTechinno/esp32c6-rax", rev = "4b747be50a623445fe406558253a2d63fac4e4c7" }
+# the RTT control block's address in the firmware's ELF, its defmt frames
+goblin = "0.10"
 defmt-decoder = "1.2"
 png = "0.18"
 # BLIT from upstream `master` until its next release (`blit-ui` is the crate `blit`)

@@ -18,10 +18,10 @@ in
     targets = [ "riscv32imac-unknown-none-elf" "thumbv6m-none-eabi" ];
   };
 
-  # espflash flashes the ESP32-C6 through its USB Serial/JTAG and decodes defmt; elf2uf2-rs
-  # copies an RP2040 firmware onto the RPI-RP2 drive of its USB boot loader; probe-rs and
-  # picotool for the rest
-  packages = [ pkgs.espflash pkgs.elf2uf2-rs pkgs.picotool pkgs.probe-rs-tools pkgs.pkg-config ]
+  # probe-rs flashes the ESP32-C6 through its USB Serial/JTAG and decodes defmt; elf2uf2-rs
+  # copies an RP2040 firmware onto the RPI-RP2 drive of its USB boot loader; picotool for the
+  # rest
+  packages = [ pkgs.elf2uf2-rs pkgs.picotool pkgs.probe-rs-tools pkgs.pkg-config ]
     ++ runtimeLibs;
   env.LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
 
