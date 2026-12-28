@@ -1,0 +1,13 @@
+[target.riscv32imac-unknown-none-elf]
+# flashes through the board's USB Serial/JTAG, then shows the defmt log
+runner = "probe-rs run --chip esp32c6 --binary-format idf"
+
+[env]
+DEFMT_LOG = "info"
+
+[build]
+rustflags = [
+  # frame pointers for esp-backtrace's backtraces
+  "-C", "force-frame-pointers",
+]
+target = "riscv32imac-unknown-none-elf"

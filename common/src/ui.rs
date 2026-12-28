@@ -113,6 +113,14 @@ pub fn text_centre(mut ui: Ui<'_>, s: &str, size: f32, color: Color) {
     );
 }
 
+pub fn bold_centre(mut ui: Ui<'_>, s: &str, size: f32, color: Color) {
+    ui.insert(
+        Text::new(s)
+            .style(TextStyle::new().size(size).weight(700).color(color))
+            .options(TextOptions::new().horizontal_align(HorizontalAlign::Center)),
+    );
+}
+
 /// An empty child taking the room left.
 pub fn spacer(parent: &mut Flex<'_>) {
     parent.child().item(flex::item().grow()).ui();

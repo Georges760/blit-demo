@@ -18,3 +18,6 @@ blit-widget = { git = "https://github.com/nicoburniske/blit", branch = "master",
 embassy-time = { version = "0.5.1", features = ["std"] }
 libm = "0.2"
 png = "0.18"
+# what `c6-mempool` reads its messages with
+heapless = "0.9.4"
+picojson = "0.3.0"

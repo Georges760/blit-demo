@@ -1,0 +1,64 @@
+[package]
+name = "c6-mempool"
+description = "The Bitcoin mempool on an ESP32-C6: mempool.space's WebSocket over Wi-Fi and TLS, its blocks and fees drawn with BLIT"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["Georges Palauqui <g.palauqui@gptechinno.com>"]
+publish = false
+
+[dependencies]
+defmt = "1.0"
+# a probe gone does not stop the firmware
+defmt-rtt = { version = "1.3.1", features = ["disable-blocking-mode"] }
+embassy-executor = { version = "0.10.0", features = ["defmt"] }
+embassy-futures = "0.1.2"
+embassy-net = { version = "0.9.1", features = [
+    "defmt",
+    "dhcpv4",
+    "dns",
+    "medium-ethernet",
+    "proto-ipv4",
+    "tcp",
+    "udp",
+] }
+embassy-sync = "0.8.0"
+embassy-time = "0.5.2"
+esp-alloc = { version = "0.12.0", features = ["defmt", "esp32c6"] }
+esp-backtrace = { version = "0.21.0", features = ["defmt", "esp32c6", "panic-handler"] }
+esp-bootloader-esp-idf = { version = "0.7.0", features = ["defmt", "esp32c6"] }
+esp-hal = { version = "1.3.0", features = ["defmt", "esp32c6", "unstable"] }
+esp-radio = { version = "1.0.0-rc.0", features = ["defmt", "esp-alloc", "esp32c6", "unstable", "wifi"] }
+esp-rtos = { version = "0.5.0", features = ["defmt", "embassy", "esp-alloc", "esp-radio", "esp32c6"] }
+static_cell = "2.1.1"
+
+# from the socket to the messages: TLS 1.3 with the server's certificate checked, the WebSocket's
+# opening and frames, JSON read as it comes
+edge-http = { version = "0.9.0", default-features = false, features = ["io"] }
+edge-ws = { version = "0.8.0", default-features = false, features = ["io"] }
+embedded-io-async = "0.7.0"
+embedded-tls = { version = "0.19.0", default-features = false, features = ["defmt", "p384", "rsa", "rustpki"] }
+heapless = "0.9.4"
+picojson = "0.3.0"
+rand_core = "0.6.4"
+# the time, for the certificate's validity and the blocks' ages
+sntpc = "0.11.0"
+sntpc-net-embassy = "0.11.0"
+
+# the user interface: BLIT built without std (`blit-ui` is the crate `blit`), from upstream
+# `master` until its next release, with what the demos share
+blit-demo-common = { path = "../common" }
+blit-ui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-gui = { git = "https://github.com/nicoburniske/blit", branch = "master" }
+blit-widget = { git = "https://github.com/nicoburniske/blit", branch = "master", default-features = false }
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+incremental = false
+lto = "fat"
+opt-level = 3

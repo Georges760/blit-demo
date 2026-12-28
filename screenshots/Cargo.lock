@@ -56,7 +56,9 @@ dependencies = [
  "blit-ui",
  "blit-widget",
  "embassy-time",
+ "heapless",
  "libm",
+ "picojson",
  "png",
 ]
 
@@ -355,6 +357,12 @@ name = "nb"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8d5439c4ad607c3c23abf66de8c8bf57ba8adcd1f129e699851a6e43935d339d"
+
+[[package]]
+name = "picojson"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2a3aa2eb8712eddf324bcaf0f9154aa1ba5a5b95b1891b63f741da6f8c7552df"
 
 [[package]]
 name = "png"

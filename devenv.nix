@@ -28,6 +28,9 @@ in
   # the fonts the displays and the emulators' windows draw with, rendered or embedded at build time
   env.BLIT_DEMO_FONTS = "${pkgs.dejavu_fonts}/share/fonts/truetype";
 
+  # WIFI_SSID and WIFI_PASSWORD, for c6-mempool, from `.env` when there is one, kept out of git
+  dotenv.enable = true;
+
   # On Hyprland the emulators' windows float, centred: rules on their titles (BLIT sets no app
   # id), added at each shell's start, kept until Hyprland reloads its config.
   enterShell = ''

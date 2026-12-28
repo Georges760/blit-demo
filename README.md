@@ -17,6 +17,9 @@ rp2040-rax, its IMU feeling the board turned; [`ESP32-C6-LCD-emu`](ESP32-C6-LCD-
 ESP32-C6-LCD-1.47 and the ESP32-C6-LCD-1.3 (`--board 1.3`) on esp32c6-rax, their LED and BOOT
 button.
 
+[`c6-mempool`](c6-mempool): the Bitcoin mempool on the ESP32-C6-LCD-1.3's screen, the blocks, fees
+and difficulty mempool.space sends on its WebSocket, over Wi-Fi and TLS.
+
 [`c6-waterfall`](c6-waterfall): the 2.4 GHz band as the ESP32-C6's own radio hears it, receive only,
 its spectrum and waterfall on the ESP32-C6-LCD-1.3's screen. Derived from GPL projects, it is under
 the GPL-3.0-or-later ([its licence](c6-waterfall/LICENSE)), unlike the rest.
@@ -24,7 +27,7 @@ the GPL-3.0-or-later ([its licence](c6-waterfall/LICENSE)), unlike the rest.
 The pictures of the pages in the boards' READMEs: the RP2040's captured from its emulator, the
 ESP32-C6 boards' drawn on the PC by their firmware's own code with
 [`screenshots`](screenshots) (`cargo run --release --bin esp32-c6-lcd-1-47`, `--bin
-esp32-c6-lcd-1-3`).
+esp32-c6-lcd-1-3`, `--bin c6-mempool`).
 
 BLIT comes from its upstream `master` by git until its next release (its API changed since 0.1.0,
 and the epoch source of targets without atomic read-modify-write, which the RP2040 needs, came
