@@ -20,8 +20,10 @@ The header shows the frame rate; frames run as fast as they come.
 | ![Hello](docs/hello.png) | ![Motion](docs/motion.png) | ![Colour](docs/colour.png) | ![Frames](docs/frames.png) |
 
 Drawn on the PC by the firmware's own `gui.rs` and screen ([`screenshots`](../screenshots)), with
-the frame rates and costs the ESP32-C6-LCD-1.47 logged (the same chip; this board has not run the
-firmware yet).
+the frame rates and costs the ESP32-C6-LCD-1.47 logged (the same chip).
+
+The firmware runs on the Heemol ESP32-C6 board with a 1.3" LCD, wired the same; the Waveshare board
+itself has not run it yet.
 
 ## The board
 
